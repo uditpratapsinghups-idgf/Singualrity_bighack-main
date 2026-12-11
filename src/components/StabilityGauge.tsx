@@ -140,7 +140,7 @@ export function StabilityGauge({
   const style = TIER_STYLES[tier];
 
   const clamped = Number.isFinite(score)
-    ? Math.max(0, Math.min(100, score))
+    ? Math.max(300, Math.min(900, score))
     : 0;
 
   const [animatedScore, setAnimatedScore] = useState<number>(
@@ -183,10 +183,10 @@ export function StabilityGauge({
   const centerX = 78;
   const centerY = 78;
   const circumference = Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - animatedScore / 100);
+  const strokeDashoffset = circumference * (1 - Math.max(0, Math.min(1, (animatedScore - 300) / 600)));
 
   // Synced live glowing node position at the tip of the arc
-  const tipAngle = Math.PI * (1 - animatedScore / 100);
+  const tipAngle = Math.PI * (1 - Math.max(0, Math.min(1, (animatedScore - 300) / 600)));
   const tipX = centerX + radius * Math.cos(tipAngle);
   const tipY = centerY - radius * Math.sin(tipAngle);
 
@@ -206,7 +206,7 @@ export function StabilityGauge({
         viewBox="0 0 156 92"
         className="block h-auto w-full max-w-[172px] shrink-0 overflow-visible"
         role="img"
-        aria-label={`${text.score} ${clamped}/100, ${text[tier].label}`}
+        aria-label={`${text.score} ${clamped}/900, ${text[tier].label}`}
       >
         {/* Background track */}
         <path
@@ -273,7 +273,7 @@ export function StabilityGauge({
             fontWeight="500"
             fill="rgba(31, 61, 43, 0.65)"
           >
-            /100
+            /900
           </tspan>
         </text>
       </svg>

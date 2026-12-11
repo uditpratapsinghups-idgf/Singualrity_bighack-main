@@ -25,9 +25,9 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { TFunction } from 'i18next';
-import { useTranslation } from 'react-i18next';
-import { requestHistoryCopy } from '../requestHistoryCopy';
 import { withdrawalCopy } from '../withdrawalCopy';
+import { requestHistoryCopy } from '../requestHistoryCopy';
+import { useTranslation } from 'react-i18next';
 import {
   BorrowerAccountProfile,
   BorrowerDashboardTab,
@@ -39,7 +39,7 @@ import {
 import { evaluateMSMECredit } from '../utils/creditModel';
 import { translateFinancial } from '../utils/financialTranslations';
 import { formatCompactINR, formatINR } from '../utils/format';
-import { useMLAssessment } from '../utils/mlScore';
+import { displayScore, useMLAssessment } from '../utils/mlScore';
 import { CashFlowChart } from './CashFlowChart';
 import { MLExplanation } from './MLExplanation';
 import { getPlainReadinessLabel, StabilityGauge } from './StabilityGauge';
@@ -344,7 +344,24 @@ export function BorrowerPortal({
       },
     ];
 
-  const translateStatus = (status: string) => tf(status);
+  const translateTier = (tier: string) => {
+    if (tier === 'Strong') return t('common.tierStrong');
+    if (tier === 'Moderate') return t('common.tierModerate');
+    return t('common.tierWatchlist');
+  };
+
+  const translateStatus = (status: string) => {
+    switch (status) {
+      case 'Approved Terms':
+        return t('common.statusApproved');
+      case 'Starter Tranche Offered':
+        return t('common.statusStarter');
+      case 'Watchlist Hold':
+        return t('common.statusWatchlist');
+      default:
+        return t('common.statusPending');
+    }
+  };
 
   // Step 1 — Create New Borrower Account form state
   const [shopNameInput, setShopNameInput] = useState<string>(account?.businessName ?? '');
@@ -415,7 +432,7 @@ export function BorrowerPortal({
   const plainInsights = useMemo(() => {
     if (!assessment) return null;
     return buildPlainLanguageInsights(assessment, requestedLoan, t);
-  }, [assessment, requestedLoan, t, language]);
+  }, [assessment, requestedLoan, t]);
 
   const formattedMobile = account ? formatIndianMobile(account.mobileNumber) : '';
 
@@ -1466,7 +1483,7 @@ export function BorrowerPortal({
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8B5CF6] px-3 py-1 font-semibold text-white shadow-[0_0_16px_rgba(139,92,246,0.45)]">
                                 <span className="h-1.5 w-1.5 rounded-full bg-[#E8DCC4]" />
                                 {t('borrower.healthTag', {
-                                  label: tf(getPlainReadinessLabel(assessment.readinessTier)),
+                                  label: getPlainReadinessLabel(assessment.readinessTier),
                                 })}
                               </span>
                               <span className="rounded-full border border-[#1F3D2B]/20 bg-[#DFD1B5] px-3 py-1 font-medium text-[#1F3D2B]">
@@ -1492,9 +1509,9 @@ export function BorrowerPortal({
 
                           <div className={isMobileFrame ? 'order-1' : 'shrink-0'}>
                             <StabilityGauge
-                              score={assessment.stabilityScore}
+                              score={displayScore(assessment)}
                               tier={assessment.readinessTier}
-                              subtitle={tf(getPlainReadinessLabel(assessment.readinessTier))}
+                              subtitle="ACRIS Score"
                             />
                           </div>
                         </div>
@@ -1523,8 +1540,8 @@ export function BorrowerPortal({
                             {t('borrower.cardHealth')}
                           </p>
                           <p className="mt-2 font-mono text-2xl font-bold text-[#6D28D9] tabular-nums">
-                            {assessment.stabilityScore}
-                            <span className="text-sm font-normal text-[#3B5B47]"> / 100</span>
+                            {displayScore(assessment)}
+                            <span className="text-sm font-normal text-[#3B5B47]"> / 900</span>
                           </p>
                           <p className="mt-1 text-xs text-[#274834]">
                             {tf(getPlainReadinessLabel(assessment.readinessTier))}
