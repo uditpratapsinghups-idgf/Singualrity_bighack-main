@@ -34,6 +34,7 @@ import {
   RepaymentSchedule,
 } from '../types/credit';
 import { evaluateMSMECredit } from '../utils/creditModel';
+import { useMLAssessment } from '../utils/mlScore';
 import { formatCompactINR, formatINR } from '../utils/format';
 import { CashFlowChart } from './CashFlowChart';
 import { getPlainReadinessLabel, StabilityGauge } from './StabilityGauge';
@@ -335,10 +336,13 @@ export function BorrowerPortal({
 
   const isConsentValid = Boolean(consentGrantedAtMs && remainingConsentSeconds > 0);
 
-  const assessment = useMemo(() => {
+  const baseAssessment = useMemo(() => {
     if (!account) return null;
     return evaluateMSMECredit(account.signals, requestedLoan);
   }, [account, requestedLoan]);
+
+  // ML score from /api/score overlaid on the base assessment (falls back to it if the server is down)
+  const { assessment } = useMLAssessment(baseAssessment, requestedLoan);
 
   const plainInsights = useMemo(() => {
     if (!assessment) return null;

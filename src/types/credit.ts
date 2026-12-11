@@ -26,7 +26,10 @@ export type ProfileId =
   | 'tailor'
   | 'repair'
   | 'women-enterprise'
-  | 'cash-heavy-vendor';
+  | 'cash-heavy-vendor'
+  | 'street-food-new'
+  | 'grocery-stressed'
+  | 'workshop-negative';
 
 export type ReadinessTier = 'Strong' | 'Moderate' | 'Watchlist';
 
@@ -166,7 +169,39 @@ export interface BorrowerImprovementStep {
   targetMetric: string;
 }
 
+export interface MLReasonContribution {
+  feature: string;
+  label: string;
+  contribution: number;
+}
+
+export interface MLScoreResult {
+  modelVersion: string;
+  trainedOn: string;
+  probabilityOfDefault: number; // PD at the REQUESTED loan amount
+  score: number; // 300-900
+  tier: 'A' | 'B' | 'C' | 'D' | 'E';
+  decision: string;
+  knockOuts: { code: string; label: string; observed: string; triggered: boolean }[];
+  reasonCodes: { increasesRisk: MLReasonContribution[]; decreasesRisk: MLReasonContribution[] };
+  terms: {
+    requestedLoan: number;
+    recommendedLoan: number;
+    tenureMonths: number;
+    aprMin: number;
+    aprMax: number;
+    estimatedMonthlyRepayment: number;
+    maxSafeMonthlyRepayment: number;
+    maxRepaymentRatioPercent: number;
+    monthlyNetSurplus: number;
+  };
+  isCashHeavyProfile: boolean;
+  imputedFields: string[];
+}
+
 export interface CreditAssessment {
+  // Present once the server-side ML score has been fetched and overlaid
+  ml?: MLScoreResult;
   // Effective (baseline or stressed) verified signals
   effectiveSignals: VerifiedMSMESignals;
   monthlyNetSurplus: number; // avgMonthlyInflow - avgMonthlyOutflow

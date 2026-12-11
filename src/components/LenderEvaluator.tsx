@@ -33,6 +33,7 @@ import {
 } from '../utils/financialTranslations';
 
 import { CashFlowChart } from './CashFlowChart';
+import { MLScoreCard } from './MLScoreCard';
 
 import {
   getPlainReadinessLabel,
@@ -954,6 +955,8 @@ export function LenderEvaluator({
 
         </div>
       </div>
+
+      {activeAssessment.ml && <MLScoreCard ml={activeAssessment.ml} />}
 
       {/* Starter Tranche Ladder */}
 
