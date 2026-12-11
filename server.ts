@@ -10,6 +10,7 @@ import fs, {
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { registerExplainRoute } from './server/explain';
 
 import {
   createSyntheticBorrowerAccount,
@@ -114,6 +115,8 @@ async function startServer() {
     const m = loadModel();
     res.json({ version: m.version, trainedOn: m.trained_on, features: m.features.map((f) => f.label) });
   });
+
+  registerExplainRoute(app);
 
   app.get('/api/applications', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
