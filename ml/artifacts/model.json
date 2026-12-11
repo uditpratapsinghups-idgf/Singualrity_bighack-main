@@ -1,0 +1,157 @@
+{
+  "version": "lr-1.0-synthetic",
+  "trained_on": "SYNTHETIC simulated outcomes (see ml/make_data.py) - not real repayment data",
+  "features": [
+    {
+      "name": "nach_bounces_6m",
+      "label": "Bounced payments (last 6 months)",
+      "log": false,
+      "clip": null,
+      "mean": 1.08275,
+      "scale": 1.238609073719388,
+      "coef": 0.5638689358449468
+    },
+    {
+      "name": "negative_balance_days",
+      "label": "Days with negative balance",
+      "log": false,
+      "clip": null,
+      "mean": 3.19675,
+      "scale": 4.007310748806486,
+      "coef": 0.35949102950868767
+    },
+    {
+      "name": "surplus_ratio",
+      "label": "Monthly surplus as share of inflow",
+      "log": false,
+      "clip": [
+        -1,
+        1
+      ],
+      "mean": -0.19757431930031807,
+      "scale": 0.4035203963280177,
+      "coef": -0.45653994568322714
+    },
+    {
+      "name": "min_to_avg",
+      "label": "Lowest balance vs. average balance",
+      "log": false,
+      "clip": [
+        0,
+        1.5
+      ],
+      "mean": 0.3232993170505377,
+      "scale": 0.2152848070641834,
+      "coef": -0.36722108703968864
+    },
+    {
+      "name": "inflow_cv",
+      "label": "Month-to-month swing in income",
+      "log": false,
+      "clip": null,
+      "mean": 0.315054375,
+      "scale": 0.166329120776728,
+      "coef": 0.3040035149256465
+    },
+    {
+      "name": "unique_upi_payers",
+      "label": "Number of different UPI customers",
+      "log": true,
+      "clip": null,
+      "mean": 3.936074935714795,
+      "scale": 0.6391177827300366,
+      "coef": -0.26896480153142954
+    },
+    {
+      "name": "emi_burden",
+      "label": "Existing EMIs as share of inflow",
+      "log": false,
+      "clip": [
+        0,
+        0.5
+      ],
+      "mean": 0.02844804943804415,
+      "scale": 0.05191696911472493,
+      "coef": 0.25800159247469906
+    },
+    {
+      "name": "repay_burden",
+      "label": "New repayment as share of inflow",
+      "log": false,
+      "clip": [
+        0,
+        0.6
+      ],
+      "mean": 0.07841076552086054,
+      "scale": 0.0401968931090055,
+      "coef": 0.3253328936051897
+    },
+    {
+      "name": "business_age_months",
+      "label": "Age of business",
+      "log": true,
+      "clip": null,
+      "mean": 3.6283558649782925,
+      "scale": 0.7544756259938574,
+      "coef": -0.19398268699117963
+    },
+    {
+      "name": "upi_share",
+      "label": "Share of income received digitally (UPI)",
+      "log": false,
+      "clip": [
+        0,
+        1
+      ],
+      "mean": 0.5118514038506435,
+      "scale": 0.17532928094318553,
+      "coef": -0.05171742128662787
+    }
+  ],
+  "intercept": -2.681093939408614,
+  "score": {
+    "min": 300,
+    "max": 900,
+    "factor": 72.13475204444818,
+    "offset": 433.9035952556319
+  },
+  "tiers": [
+    {
+      "max_pd": 0.04,
+      "tier": "A"
+    },
+    {
+      "max_pd": 0.08,
+      "tier": "B"
+    },
+    {
+      "max_pd": 0.14,
+      "tier": "C"
+    },
+    {
+      "max_pd": 0.22,
+      "tier": "D"
+    },
+    {
+      "max_pd": 1.01,
+      "tier": "E"
+    }
+  ],
+  "golden_test": {
+    "input": {
+      "nach_bounces_6m": 4.0,
+      "negative_balance_days": 11.0,
+      "surplus_ratio": -0.009003872377830043,
+      "min_to_avg": 0.5021732043898729,
+      "inflow_cv": 0.667,
+      "unique_upi_payers": 65.0,
+      "emi_burden": 0.0,
+      "repay_burden": 0.06929101434126023,
+      "business_age_months": 18.0,
+      "upi_share": 0.6525669351198536
+    },
+    "expected_pd": 0.33282080358942223,
+    "expected_score": 484,
+    "expected_tier": "E"
+  }
+}

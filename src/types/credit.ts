@@ -54,6 +54,11 @@ export interface VerifiedMSMESignals {
   cashDepositRegularity: number; // Bank counter / CDM cash deposit consistency (0 - 100)
   avgMonthlyInflow: number; // Verified average monthly inflow (₹)
   avgMonthlyOutflow: number; // Verified average monthly outflow (₹)
+  // Optional extra signals used by the ML model (imputed with training averages when absent)
+  negativeBalanceDays?: number; // Days with negative balance in a typical month
+  existingEmiMonthly?: number; // Existing loan EMIs debited per month (₹)
+  businessAgeMonths?: number; // Age of the business in months
+  upiSharePercent?: number; // Share of inflow received by UPI (0 - 100)
 }
 
 export interface SyntheticMSMEProfile {

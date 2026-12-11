@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { INITIAL_LENDER_QUEUE } from './src/data/msmeProfiles';
 import type { LoanApplication, UnderwriterStatus } from './src/types/credit';
+import { scoreBorrower, validateRequest, ValidationError, loadModel } from './server/scoring';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,6 +58,26 @@ async function createApp() {
   app.use(express.json({ limit: '64kb' }));
 
   let applications: LoanApplication[] = loadOrSeedApplications();
+
+  // ML scoring: default probability -> score/tier, reason codes, knock-outs, formula-based terms.
+  app.post('/api/score', (req, res) => {
+    try {
+      const input = validateRequest(req.body);
+      res.json(scoreBorrower(input));
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        res.status(400).json({ error: err.message });
+        return;
+      }
+      console.error('Scoring failed', err);
+      res.status(500).json({ error: 'Scoring failed.' });
+    }
+  });
+
+  app.get('/api/model-info', (_req, res) => {
+    const m = loadModel();
+    res.json({ version: m.version, trainedOn: m.trained_on, features: m.features.map((f) => f.label) });
+  });
 
   app.get('/api/applications', (_req, res) => {
     res.json({ applications });
