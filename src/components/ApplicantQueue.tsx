@@ -1,3 +1,4 @@
+import { displayScore } from '../utils/mlScore';
 import {
   AlertTriangle,
   ArrowRight,
@@ -240,7 +241,7 @@ export function ApplicantQueue({
                         <RiskIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{risk.label}</span>
                         <span className="font-mono text-[11px] opacity-85">
-                          ({assessment.stabilityScore}/100)
+                          ({displayScore(assessment)}/900)
                         </span>
                       </span>
 

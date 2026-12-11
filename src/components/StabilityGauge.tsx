@@ -158,7 +158,7 @@ export function StabilityGauge({
   const style = TIER_STYLES[tier];
 
   const clamped = Number.isFinite(score)
-    ? Math.max(0, Math.min(100, score))
+    ? Math.max(300, Math.min(900, score))
     : 0;
 
   const [displayScore, setDisplayScore] =
@@ -210,7 +210,7 @@ export function StabilityGauge({
   const circumference = Math.PI * radius;
 
   const strokeDashoffset =
-    circumference * (1 - clamped / 100);
+    circumference * (1 - (clamped - 300) / 600);
 
   const translateSubtitle = () => {
     const value = subtitle || label;
@@ -237,7 +237,7 @@ export function StabilityGauge({
         viewBox="0 0 156 85"
         className="block h-auto w-full max-w-[164px] shrink-0"
         role="img"
-        aria-label={`${text.score} ${clamped}/100, ${text[tier].label}`}
+        aria-label={`${text.score} ${clamped}/900, ${text[tier].label}`}
       >
 
         <path
@@ -285,7 +285,7 @@ export function StabilityGauge({
             fontWeight="500"
             fill="#6B7C72"
           >
-            /100
+            /900
           </tspan>
         </text>
 

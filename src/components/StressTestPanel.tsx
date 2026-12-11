@@ -1,3 +1,4 @@
+import { displayScore } from '../utils/mlScore';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -144,8 +145,7 @@ export function StressTestPanel({
   const active = isStressActive(scenario);
 
   const scoreDelta =
-    stressed.stabilityScore -
-    baseline.stabilityScore;
+    displayScore(stressed) - displayScore(baseline);
 
   const loanDelta =
     stressed.recommendedLoanAmount -
@@ -377,7 +377,7 @@ export function StressTestPanel({
             </p>
 
             <p className="mt-1 text-xl font-bold text-[#14221B]">
-              {baseline.stabilityScore}
+              {displayScore(baseline)}
 
               {active && (
                 <span
@@ -388,7 +388,7 @@ export function StressTestPanel({
                   }
                 >
                   {' → '}
-                  {stressed.stabilityScore}
+                  {displayScore(stressed)}
                 </span>
               )}
             </p>
