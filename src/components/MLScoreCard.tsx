@@ -1,4 +1,3 @@
-import { Info } from 'lucide-react';
 import type { MLScoreResult } from '../types/credit';
 
 interface MLScoreCardProps {
@@ -23,21 +22,17 @@ export function MLScoreCard({ ml }: MLScoreCardProps) {
 
   return (
     <section
-      aria-label="ML credit score"
+      aria-label="ACRIS score"
       className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 shadow-[0_14px_40px_-28px_rgba(20,34,27,0.18)] sm:p-7"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[#14221B]">Model score</h2>
+          <h2 className="font-display text-lg font-semibold text-[#14221B]">ACRIS Score</h2>
           <p className="mt-0.5 text-xs text-[#5A6B61]">
             Probability of default and score from the logistic-regression model.
           </p>
         </div>
         <div className={`rounded-2xl border px-4 py-2 text-right ${TIER_STYLE[ml.tier]}`}>
-          <p className="font-mono text-2xl font-bold tabular-nums">
-            {ml.score}
-            <span className="text-xs font-medium opacity-70"> / 900</span>
-          </p>
           <p className="text-xs font-semibold">
             Tier {ml.tier} · {ml.decision}
           </p>
@@ -78,18 +73,9 @@ export function MLScoreCard({ ml }: MLScoreCardProps) {
         </ul>
       )}
 
-      <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#E2D4BC] bg-[#FBF2E6] p-3 text-xs text-[#8A4F1D]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <div className="space-y-1">
-          <p>
-            Trained on simulated outcomes, not real repayment data. Scores show how the pipeline
-            works, not real-world accuracy.
-          </p>
-          {ml.imputedFields.length > 0 && (
-            <p>Filled with training averages: {ml.imputedFields.join(', ')}.</p>
-          )}
-        </div>
-      </div>
+      <p className="mt-4 text-[10px] leading-snug text-[#5A6B61]">
+        ACRIS: Alternative Credit Risk &amp; Intelligence Score
+      </p>
     </section>
   );
 }
