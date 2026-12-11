@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { ToastItem, ToastVariant } from '../types/credit';
 
 interface ToastContainerProps {
@@ -34,6 +35,8 @@ export function ToastContainer({
   isMobileFrame,
   onDismiss,
 }: ToastContainerProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       aria-live="polite"
@@ -70,7 +73,7 @@ export function ToastContainer({
               <button
                 type="button"
                 onClick={() => onDismiss(toast.id)}
-                aria-label="Dismiss notification"
+                aria-label={t('common.dismissNotification')}
                 className="rounded-lg p-1 text-[#6B7C72] transition-colors hover:bg-[#F4EFE6] hover:text-[#14221B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
