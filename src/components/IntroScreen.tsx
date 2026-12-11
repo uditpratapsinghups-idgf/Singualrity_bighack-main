@@ -276,9 +276,9 @@ export function IntroScreen({
                 </div>
                 <div className="rounded-xl bg-[#E7F0EC] px-3 py-1.5 text-right">
                   <span className="font-mono text-base font-bold text-[#1B4D3E] tabular-nums">
-                    84
+                    804
                   </span>
-                  <span className="font-mono text-[11px] text-[#43554B]">/100</span>
+                  <span className="font-mono text-[11px] text-[#43554B]">/900</span>
                 </div>
               </div>
 

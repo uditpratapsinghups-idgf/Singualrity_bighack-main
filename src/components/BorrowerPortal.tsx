@@ -35,7 +35,7 @@ import {
   RepaymentSchedule,
 } from '../types/credit';
 import { evaluateMSMECredit } from '../utils/creditModel';
-import { useMLAssessment } from '../utils/mlScore';
+import { displayScore, useMLAssessment } from '../utils/mlScore';
 import { formatCompactINR, formatINR } from '../utils/format';
 import { CashFlowChart } from './CashFlowChart';
 import { MLExplanation } from './MLExplanation';
@@ -1377,9 +1377,9 @@ export function BorrowerPortal({
 
                           <div className={isMobileFrame ? 'order-1' : 'shrink-0'}>
                             <StabilityGauge
-                              score={assessment.stabilityScore}
+                              score={displayScore(assessment)}
                               tier={assessment.readinessTier}
-                              subtitle={getPlainReadinessLabel(assessment.readinessTier)}
+                              subtitle="ACRIS Score"
                             />
                           </div>
                         </div>
@@ -1405,8 +1405,8 @@ export function BorrowerPortal({
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
                           <p className="text-xs font-medium text-[#5A6B61]">{t('borrower.cardHealth')}</p>
                           <p className="mt-2 font-mono text-2xl font-bold text-[#1B4D3E] tabular-nums">
-                            {assessment.stabilityScore}
-                            <span className="text-sm font-normal text-[#6B7C72]"> / 100</span>
+                            {displayScore(assessment)}
+                            <span className="text-sm font-normal text-[#6B7C72]"> / 900</span>
                           </p>
                           <p className="mt-1 text-xs text-[#43554B]">
                             {getPlainReadinessLabel(assessment.readinessTier)}

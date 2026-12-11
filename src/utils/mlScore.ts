@@ -145,3 +145,8 @@ export function useMLAssessments<T extends { assessment: CreditAssessment; reque
   );
   return { assessments, loading };
 }
+
+/** Main score shown across the app, on the model's 300-900 scale. Falls back to a rescaled value until the model result arrives. */
+export function displayScore(a: CreditAssessment): number {
+  return a.ml?.score ?? Math.round(300 + a.stabilityScore * 6);
+}

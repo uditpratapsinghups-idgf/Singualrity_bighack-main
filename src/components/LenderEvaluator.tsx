@@ -1,3 +1,4 @@
+import { displayScore } from '../utils/mlScore';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -641,7 +642,7 @@ export function LenderEvaluator({
               {t('lender.scoreLabel')}{' '}
 
               <span className="font-mono font-semibold">
-                {activeAssessment.stabilityScore}/100
+                {displayScore(activeAssessment)}/900
               </span>{' '}
 
               (
@@ -827,9 +828,9 @@ export function LenderEvaluator({
           <div className="rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4] py-4">
 
             <StabilityGauge
-              score={activeAssessment.stabilityScore}
+              score={displayScore(activeAssessment)}
               tier={activeAssessment.readinessTier}
-              subtitle={tr(activeAssessment.profileTag)}
+              subtitle="ACRIS Score"
             />
           </div>
 
