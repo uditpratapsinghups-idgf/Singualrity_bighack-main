@@ -1,0 +1,93 @@
+{
+  "holdout_rows": 2000,
+  "results": {
+    "logistic_regression": {
+      "auc": 0.8428,
+      "brier": 0.0804
+    },
+    "xgboost": {
+      "auc": 0.8297,
+      "brier": 0.0822
+    }
+  },
+  "calibration": [
+    {
+      "predicted": 0.008,
+      "actual": 0.015,
+      "n": 200
+    },
+    {
+      "predicted": 0.015,
+      "actual": 0.01,
+      "n": 200
+    },
+    {
+      "predicted": 0.025,
+      "actual": 0.02,
+      "n": 200
+    },
+    {
+      "predicted": 0.035,
+      "actual": 0.04,
+      "n": 200
+    },
+    {
+      "predicted": 0.051,
+      "actual": 0.035,
+      "n": 200
+    },
+    {
+      "predicted": 0.073,
+      "actual": 0.06,
+      "n": 200
+    },
+    {
+      "predicted": 0.105,
+      "actual": 0.11,
+      "n": 200
+    },
+    {
+      "predicted": 0.151,
+      "actual": 0.13,
+      "n": 200
+    },
+    {
+      "predicted": 0.246,
+      "actual": 0.235,
+      "n": 200
+    },
+    {
+      "predicted": 0.511,
+      "actual": 0.545,
+      "n": 200
+    }
+  ],
+  "tiers": [
+    {
+      "tier": "A",
+      "borrowers": 770,
+      "actual_default_rate": 0.017
+    },
+    {
+      "tier": "B",
+      "borrowers": 381,
+      "actual_default_rate": 0.05
+    },
+    {
+      "tier": "C",
+      "borrowers": 314,
+      "actual_default_rate": 0.115
+    },
+    {
+      "tier": "D",
+      "borrowers": 196,
+      "actual_default_rate": 0.153
+    },
+    {
+      "tier": "E",
+      "borrowers": 339,
+      "actual_default_rate": 0.419
+    }
+  ],
+  "note": "Metrics are on SYNTHETIC labels; they show the pipeline works, not real-world accuracy."
+}
