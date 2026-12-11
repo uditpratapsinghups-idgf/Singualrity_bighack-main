@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Building2,
   CheckCircle2,
   Clock,
+  Edit3,
+  HeartHandshake,
   KeyRound,
   LayoutDashboard,
   Loader2,
@@ -15,20 +18,24 @@ import {
   ShieldCheck,
   ShieldOff,
   Smartphone,
+  Sparkles,
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import {
   BorrowerAccountProfile,
   BorrowerDashboardTab,
   BorrowerStep,
+  CreditAssessment,
   LoanApplication,
   RepaymentSchedule,
 } from '../types/credit';
 import { evaluateMSMECredit } from '../utils/creditModel';
 import { formatCompactINR, formatINR } from '../utils/format';
 import { CashFlowChart } from './CashFlowChart';
-import { getReadinessDescriptor, StabilityGauge } from './StabilityGauge';
+import { getPlainReadinessLabel, StabilityGauge } from './StabilityGauge';
 import { StarterTrancheLadderCard } from './StarterTrancheLadderCard';
 
 interface BorrowerPortalProps {
@@ -52,23 +59,6 @@ interface BorrowerPortalProps {
 
 const QUICK_LOAN_AMOUNTS = [50000, 100000, 120000, 200000];
 
-const RHYTHM_OPTIONS: {
-  value: RepaymentSchedule;
-  label: string;
-  helper: string;
-}[] = [
-  { value: 'Daily', label: 'Daily', helper: 'Small daily instalments from UPI settlements' },
-  { value: 'Weekly', label: 'Weekly', helper: 'Aligned with weekly restock cycles' },
-  { value: 'Monthly', label: 'Monthly', helper: 'Single predictable monthly instalment' },
-];
-
-const STEP_LABELS: { id: BorrowerStep; num: string; label: string }[] = [
-  { id: 'login', num: '01', label: 'Account' },
-  { id: 'request', num: '02', label: 'Request' },
-  { id: 'consent', num: '03', label: 'RBI AA Consent' },
-  { id: 'dashboard', num: '04', label: 'Readiness' },
-];
-
 function formatIndianMobile(digits: string): string {
   const clean = digits.replace(/\D/g, '').slice(-10);
   if (clean.length !== 10) return clean;
@@ -80,6 +70,146 @@ function formatCountdown(remainingSec: number): string {
   const mins = Math.floor(clamped / 60);
   const secs = clamped % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function buildPlainLanguageInsights(
+  assessment: CreditAssessment,
+  requestedLoan: number,
+  t: TFunction
+): { headline: string; points: { label: string; text: string; tone: 'good' | 'neutral' | 'care' }[] } {
+  const { effectiveSignals, monthlyNetSurplus, isCashHeavyProfile, recommendedLoanAmount, remainingMonthlyBuffer } =
+    assessment;
+
+  let headline = t('borrower.insightHeadlineStrong');
+  if (monthlyNetSurplus <= 0) {
+    headline = t('borrower.insightHeadlineDeficit');
+  } else if (assessment.knockOutTriggered) {
+    headline = t('borrower.insightHeadlineBounces');
+  } else if (assessment.readinessTier === 'Strong') {
+    headline = t('borrower.insightHeadlineStrong');
+  } else if (assessment.readinessTier === 'Moderate') {
+    headline = t('borrower.insightHeadlineModerate');
+  } else {
+    headline = t('borrower.insightHeadlineWatchlist');
+  }
+
+  const points: { label: string; text: string; tone: 'good' | 'neutral' | 'care' }[] = [];
+
+  // 1. Income steadiness (CV translated to everyday language)
+  if (effectiveSignals.inflowOutflowCv <= 0.2) {
+    points.push({
+      label: t('borrower.insightSteadyTitle'),
+      text: t('borrower.insightSteadyText'),
+      tone: 'good',
+    });
+  } else if (effectiveSignals.inflowOutflowCv <= 0.34) {
+    points.push({
+      label: t('borrower.insightModSwingTitle'),
+      text: t('borrower.insightModSwingText'),
+      tone: 'neutral',
+    });
+  } else {
+    points.push({
+      label: t('borrower.insightSeasonalTitle'),
+      text: t('borrower.insightSeasonalText'),
+      tone: 'care',
+    });
+  }
+
+  // 2. Auto-debit discipline
+  if (effectiveSignals.nachBounces6m === 0) {
+    points.push({
+      label: t('borrower.insightCleanPayTitle'),
+      text: t('borrower.insightCleanPayText'),
+      tone: 'good',
+    });
+  } else if (effectiveSignals.nachBounces6m <= 2) {
+    points.push({
+      label: t('borrower.insightPayReminderTitle'),
+      text:
+        effectiveSignals.nachBounces6m === 1
+          ? t('borrower.insightPayReminderTextOne')
+          : t('borrower.insightPayReminderTextMany', {
+              count: effectiveSignals.nachBounces6m,
+            }),
+      tone: 'neutral',
+    });
+  } else {
+    points.push({
+      label: t('borrower.insightBounceCapTitle'),
+      text: t('borrower.insightBounceCapText', {
+        count: effectiveSignals.nachBounces6m,
+      }),
+      tone: 'care',
+    });
+  }
+
+  // 3. Cushion / liquidity
+  if (effectiveSignals.minToAvgBalanceRatio >= 0.35) {
+    points.push({
+      label: t('borrower.insightGoodCushionTitle'),
+      text: t('borrower.insightGoodCushionText'),
+      tone: 'good',
+    });
+  } else if (effectiveSignals.minToAvgBalanceRatio >= 0.22) {
+    points.push({
+      label: t('borrower.insightModCushionTitle'),
+      text: t('borrower.insightModCushionText'),
+      tone: 'neutral',
+    });
+  } else {
+    points.push({
+      label: t('borrower.insightTightCushionTitle'),
+      text: t('borrower.insightTightCushionText'),
+      tone: 'care',
+    });
+  }
+
+  // 4. Customer payment style (Cash-heavy vs UPI)
+  if (isCashHeavyProfile) {
+    points.push({
+      label: t('borrower.insightCashFirstTitle'),
+      text: t('borrower.insightCashFirstText'),
+      tone: 'good',
+    });
+  } else if (effectiveSignals.uniqueUpiPayersPerMonth >= 90) {
+    points.push({
+      label: t('borrower.insightBroadUpiTitle'),
+      text: t('borrower.insightBroadUpiText', {
+        count: effectiveSignals.uniqueUpiPayersPerMonth,
+      }),
+      tone: 'good',
+    });
+  } else {
+    points.push({
+      label: t('borrower.insightGrowingUpiTitle'),
+      text: t('borrower.insightGrowingUpiText', {
+        count: effectiveSignals.uniqueUpiPayersPerMonth,
+      }),
+      tone: 'neutral',
+    });
+  }
+
+  // 5. Repayment comfort
+  if (recommendedLoanAmount > 0) {
+    points.push({
+      label: t('borrower.insightBufferTitle'),
+      text:
+        recommendedLoanAmount < requestedLoan
+          ? t('borrower.insightBufferAdjusted', {
+              requested: formatINR(requestedLoan),
+              recommended: formatINR(recommendedLoanAmount),
+              buffer: formatINR(remainingMonthlyBuffer),
+            })
+          : t('borrower.insightBufferFull', {
+              requested: formatINR(requestedLoan),
+              buffer: formatINR(remainingMonthlyBuffer),
+            }),
+      tone: recommendedLoanAmount < requestedLoan ? 'neutral' : 'good',
+    });
+  }
+
+  return { headline, points };
 }
 
 export function BorrowerPortal({
@@ -100,7 +230,45 @@ export function BorrowerPortal({
   onSubmitToPartnerLender,
   onRevokeConsent,
 }: BorrowerPortalProps) {
-  // Step 1 — Create New Borrower Account form state
+  const { t } = useTranslation();
+
+  const stepLabels: { id: BorrowerStep; num: string; label: string }[] = [
+    { id: 'login', num: '01', label: t('borrower.step1Label') },
+    { id: 'request', num: '02', label: t('borrower.step2Label') },
+    { id: 'consent', num: '03', label: t('borrower.step3Label') },
+    { id: 'dashboard', num: '04', label: t('borrower.step4Label') },
+  ];
+
+  const rhythmOptions: {
+    value: RepaymentSchedule;
+    label: string;
+    helper: string;
+  }[] = [
+    { value: 'Daily', label: t('common.rhythmDaily'), helper: t('borrower.rhythmDailyHelper') },
+    { value: 'Weekly', label: t('common.rhythmWeekly'), helper: t('borrower.rhythmWeeklyHelper') },
+    { value: 'Monthly', label: t('common.rhythmMonthly'), helper: t('borrower.rhythmMonthlyHelper') },
+  ];
+
+  const translateTier = (tier: string) => {
+    if (tier === 'Strong') return t('common.tierStrong');
+    if (tier === 'Moderate') return t('common.tierModerate');
+    return t('common.tierWatchlist');
+  };
+
+  const translateStatus = (status: string) => {
+    switch (status) {
+      case 'Approved Terms':
+        return t('common.statusApproved');
+      case 'Starter Tranche Offered':
+        return t('common.statusStarter');
+      case 'Watchlist Hold':
+        return t('common.statusWatchlist');
+      default:
+        return t('common.statusPending');
+    }
+  };
+
+  // Step 1 — Create New Borrower Account form state (preserved across Back navigation)
   const [shopNameInput, setShopNameInput] = useState<string>(account?.businessName ?? '');
   const [phoneInput, setPhoneInput] = useState<string>(account?.mobileNumber ?? '');
   const [accountError, setAccountError] = useState<string | null>(null);
@@ -115,7 +283,23 @@ export function BorrowerPortal({
   // Step 4 — Dashboard tab + Submission Confirmation state
   const [activeTab, setActiveTab] = useState<BorrowerDashboardTab>('overview');
   const [showSubmittedConfirmation, setShowSubmittedConfirmation] = useState<boolean>(false);
-  const [remainingConsentSeconds, setRemainingConsentSeconds] = useState<number>(600);
+  const [remainingConsentSeconds, setRemainingConsentSeconds] = useState<number>(() => {
+    if (!consentGrantedAtMs) return 0;
+    return Math.max(0, 600 - Math.floor((Date.now() - consentGrantedAtMs) / 1000));
+  });
+
+  // Sync account into inputs if returning to login with an active account
+  useEffect(() => {
+    if (account) {
+      setShopNameInput((prev) => prev || account.businessName);
+      setPhoneInput((prev) => prev || account.mobileNumber);
+    } else {
+      setShopNameInput('');
+      setPhoneInput('');
+      setAccountError(null);
+      setShowSubmittedConfirmation(false);
+    }
+  }, [account]);
 
   // Reset AA OTP form whenever leaving or re-entering Step 3
   useEffect(() => {
@@ -128,20 +312,10 @@ export function BorrowerPortal({
     }
   }, [step]);
 
-  // Clear local inputs when logged out (account becomes null)
-  useEffect(() => {
-    if (!account) {
-      setShopNameInput('');
-      setPhoneInput('');
-      setAccountError(null);
-      setShowSubmittedConfirmation(false);
-    }
-  }, [account]);
-
   // Live 10-minute consent countdown timer
   useEffect(() => {
     if (!consentGrantedAtMs) {
-      setRemainingConsentSeconds(600);
+      setRemainingConsentSeconds(0);
       return;
     }
     const updateRemaining = () => {
@@ -153,23 +327,30 @@ export function BorrowerPortal({
     return () => window.clearInterval(timer);
   }, [consentGrantedAtMs]);
 
+  const isConsentValid = Boolean(consentGrantedAtMs && remainingConsentSeconds > 0);
+
   const assessment = useMemo(() => {
     if (!account) return null;
     return evaluateMSMECredit(account.signals, requestedLoan);
   }, [account, requestedLoan]);
 
+  const plainInsights = useMemo(() => {
+    if (!assessment) return null;
+    return buildPlainLanguageInsights(assessment, requestedLoan, t);
+  }, [assessment, requestedLoan, t]);
+
   const formattedMobile = account ? formatIndianMobile(account.mobileNumber) : '';
 
   const verificationStages = account
     ? [
-        `Connecting to RBI Account Aggregator (${account.aaHandle})...`,
-        'Computing derived bank & UPI ratios in memory...',
-        'Discarding raw statement — zero retention verified...',
+        t('borrower.stage1', { handle: account.aaHandle }),
+        t('borrower.stage2'),
+        t('borrower.stage3'),
       ]
     : [
-        'Connecting to RBI Account Aggregator...',
-        'Computing derived bank & UPI ratios in memory...',
-        'Discarding raw statement — zero retention verified...',
+        t('borrower.stage1NoHandle'),
+        t('borrower.stage2'),
+        t('borrower.stage3'),
       ];
 
   // Step 1 handlers
@@ -179,11 +360,11 @@ export function BorrowerPortal({
     const cleanedDigits = phoneInput.replace(/\D/g, '');
 
     if (trimmedName.length < 2) {
-      setAccountError('Enter your Full Name or Shop Name (at least 2 characters).');
+      setAccountError(t('borrower.errNameShort'));
       return;
     }
     if (cleanedDigits.length !== 10) {
-      setAccountError('Enter a valid 10-digit Indian mobile number.');
+      setAccountError(t('borrower.errMobileInvalid'));
       return;
     }
 
@@ -193,7 +374,6 @@ export function BorrowerPortal({
 
   const handleQuickDemoFill = () => {
     setAccountError(null);
-    // Preserve custom user input if they already typed one; otherwise populate a clean sample
     if (!shopNameInput.trim()) {
       setShopNameInput('Kaveri Fresh Mart');
     }
@@ -242,7 +422,7 @@ export function BorrowerPortal({
 
     const cleanedOtp = aaOtpCode.replace(/\D/g, '');
     if (cleanedOtp.length !== 6) {
-      setAaOtpError('Enter a 6-digit OTP code to verify and approve 10-minute read-only consent.');
+      setAaOtpError(t('borrower.errOtpInvalid'));
       return;
     }
 
@@ -263,30 +443,30 @@ export function BorrowerPortal({
     setShowSubmittedConfirmation(true);
   };
 
-  const currentStepIndex = STEP_LABELS.findIndex((s) => s.id === step);
+  const currentStepIndex = stepLabels.findIndex((s) => s.id === step);
   const previewDigits = phoneInput.replace(/\D/g, '');
 
   return (
-    <div className={isMobileFrame ? 'space-y-4' : 'mx-auto max-w-[1240px] space-y-6'}>
-      {/* Compact Step Progress Bar (Shown during Steps 1–3 onboarding) */}
+    <div className={isMobileFrame ? 'space-y-4' : 'mx-auto max-w-[1220px] space-y-6'}>
+      {/* Step Progress Bar (Onboarding Steps 1-3) */}
       {step !== 'dashboard' && (
         <nav
-          aria-label="Borrower onboarding steps"
-          className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white px-4 py-3"
+          aria-label={t('borrower.onboardingAria')}
+          className="mx-auto max-w-2xl rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] px-4 py-3"
         >
           <ol className="flex items-center justify-between gap-2">
-            {STEP_LABELS.map((item, idx) => {
+            {stepLabels.map((item, idx) => {
               const isCompleted = idx < currentStepIndex;
               const isCurrent = idx === currentStepIndex;
               return (
-                <li key={item.id} className="flex min-w-0 items-center gap-1.5">
+                <li key={item.id} className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-colors ${
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-colors ${
                       isCompleted
-                        ? 'bg-emerald-700 text-white'
+                        ? 'bg-[#3A7D68] text-white'
                         : isCurrent
-                          ? 'bg-teal-700 text-white'
-                          : 'bg-slate-100 text-slate-400'
+                          ? 'bg-[#1B4D3E] text-white'
+                          : 'bg-[#F4EFE6] text-[#8C9A90]'
                     }`}
                   >
                     {isCompleted ? '✓' : item.num}
@@ -294,10 +474,10 @@ export function BorrowerPortal({
                   <span
                     className={`truncate text-xs ${
                       isCurrent
-                        ? 'font-semibold text-slate-900'
+                        ? 'font-semibold text-[#14221B]'
                         : isCompleted
-                          ? 'font-medium text-emerald-800'
-                          : 'text-slate-400'
+                          ? 'font-medium text-[#1B4D3E]'
+                          : 'text-[#8C9A90]'
                     } ${isMobileFrame && !isCurrent ? 'hidden' : ''}`}
                   >
                     {item.label}
@@ -311,7 +491,7 @@ export function BorrowerPortal({
 
       <AnimatePresence mode="wait">
         {/* ===================================================================
-            STEP 1 — CREATE NEW BORROWER ACCOUNT (Dynamic Name + 10-Digit Mobile)
+            STEP 1 — BORROWER SIGN IN / CREATE ACCOUNT
             =================================================================== */}
         {step === 'login' && (
           <motion.div
@@ -320,50 +500,85 @@ export function BorrowerPortal({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="mx-auto max-w-md"
+            className={
+              isMobileFrame
+                ? 'space-y-4'
+                : 'mx-auto grid max-w-4xl grid-cols-1 items-stretch gap-6 lg:grid-cols-12'
+            }
           >
-            <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
+            {/* Friendly Editorial Photo Card */}
+            <div
+              className={
+                isMobileFrame
+                  ? 'overflow-hidden rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9]'
+                  : 'flex flex-col justify-between overflow-hidden rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] lg:col-span-5'
+              }
+            >
+              <img
+                src="/images/borrower-onboarding.jpg"
+                alt={t('borrower.loginImageAlt')}
+                className={`w-full object-cover object-center ${
+                  isMobileFrame ? 'h-40' : 'h-60 lg:h-72'
+                }`}
+                loading="lazy"
+              />
+              <div className="space-y-2 p-5">
+                <p className="text-xs font-semibold text-[#1B4D3E]">{t('borrower.privateSimple')}</p>
+                <h2 className="font-display text-lg font-semibold text-[#14221B]">
+                  {t('borrower.numbersYours')}
+                </h2>
+                <p className="text-xs leading-relaxed text-[#43554B]">
+                  {t('borrower.numbersYoursDesc')}
+                </p>
+              </div>
+            </div>
+
+            {/* Form Card */}
+            <div
+              className={`rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7 ${
+                isMobileFrame ? '' : 'lg:col-span-7'
+              }`}
+            >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-700/10 text-teal-800">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F0EC] text-[#1B4D3E]">
                   <Smartphone className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <button
                   type="button"
                   onClick={handleQuickDemoFill}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-semibold text-teal-900 transition-all duration-150 hover:border-teal-400 hover:bg-teal-50 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C8DDD2] bg-[#E7F0EC]/70 px-3.5 py-1.5 text-xs font-semibold text-[#1B4D3E] transition-all duration-150 hover:border-[#1B4D3E] hover:bg-[#E7F0EC] active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
                 >
-                  <Zap className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-                  <span>Quick Demo Fill</span>
+                  <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('borrower.quickDemoFill')}</span>
                 </button>
               </div>
 
-              <h1 className="mt-4 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                Create Borrower Account
+              <h1 className="font-display mt-4 text-2xl font-semibold tracking-tight text-[#14221B]">
+                {t('borrower.tellUsHeading')}
               </h1>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Enter your full name or shop name and 10-digit mobile number to initialize your
-                private RBI Account Aggregator profile.
+              <p className="mt-1.5 text-xs leading-relaxed text-[#43554B] sm:text-sm">
+                {t('borrower.tellUsDesc')}
               </p>
 
               <form onSubmit={handleCreateAccountSubmit} className="mt-5 space-y-4">
                 <div>
                   <label
                     htmlFor="borrower-shop-name"
-                    className="block text-xs font-semibold text-slate-700"
+                    className="block text-xs font-semibold text-[#14221B]"
                   >
-                    Full Name / Shop Name
+                    {t('borrower.nameLabel')}
                   </label>
                   <input
                     id="borrower-shop-name"
                     type="text"
                     maxLength={64}
-                    placeholder="e.g. Lakshmi Kirana & Spices"
+                    placeholder={t('borrower.namePlaceholder')}
                     value={shopNameInput}
                     onChange={(e) => {
                       setShopNameInput(e.target.value);
                       setAccountError(null);
                     }}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                    className="mt-1.5 w-full rounded-xl border border-[#D8D0C1] bg-white px-3.5 py-2.5 text-sm font-medium text-[#14221B] placeholder:text-[#8C9A90] focus:border-[#1B4D3E] focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
                   />
                 </div>
 
@@ -371,18 +586,18 @@ export function BorrowerPortal({
                   <div className="flex items-baseline justify-between gap-2">
                     <label
                       htmlFor="borrower-mobile"
-                      className="block text-xs font-semibold text-slate-700"
+                      className="block text-xs font-semibold text-[#14221B]"
                     >
-                      10-Digit Mobile Number
+                      {t('borrower.mobileLabel')}
                     </label>
                     {previewDigits.length === 10 && (
-                      <span className="font-mono text-[11px] font-medium text-teal-800">
+                      <span className="font-mono text-[11px] font-medium text-[#1B4D3E]">
                         AA: {previewDigits}@finvu
                       </span>
                     )}
                   </div>
-                  <div className="mt-1.5 flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-600/20">
-                    <span className="mr-2 font-mono text-xs font-semibold text-slate-500 select-none">
+                  <div className="mt-1.5 flex items-center rounded-xl border border-[#D8D0C1] bg-white px-3.5 py-2.5 focus-within:border-[#1B4D3E] focus-within:ring-2 focus-within:ring-[#1B4D3E]/20">
+                    <span className="mr-2 font-mono text-xs font-semibold text-[#6B7C72] select-none">
                       +91
                     </span>
                     <input
@@ -396,35 +611,33 @@ export function BorrowerPortal({
                         setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10));
                         setAccountError(null);
                       }}
-                      className="w-full bg-transparent font-mono text-sm font-semibold text-slate-900 tabular-nums placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
+                      className="w-full bg-transparent font-mono text-sm font-semibold text-[#14221B] tabular-nums placeholder:font-normal placeholder:text-[#8C9A90] focus:outline-none"
                     />
                   </div>
-                  <p className="mt-1.5 text-[11px] text-slate-500">
-                    Synthetic Data Demo: your mobile number deterministically seeds a distinct
-                    synthetic bank &amp; UPI cash-flow profile.
+                  <p className="mt-1.5 text-[11px] text-[#5A6B61]">
+                    {t('borrower.aaHelper')}
                   </p>
                 </div>
 
                 {accountError && (
-                  <p className="text-xs font-medium text-red-700" role="alert">
+                  <p className="text-xs font-medium text-[#A93B2F]" role="alert">
                     {accountError}
                   </p>
                 )}
 
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-teal-800 active:scale-[0.99] sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-3 text-sm font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
                 >
-                  <span>Continue to Credit Request</span>
+                  <span>{t('borrower.continueToRequest')}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </form>
 
-              <div className="mt-5 flex items-start gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
-                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" aria-hidden="true" />
+              <div className="mt-5 flex items-start gap-2 border-t border-[#EFEAE0] pt-4 text-[11px] text-[#5A6B61]">
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1B4D3E]" aria-hidden="true" />
                 <span>
-                  Single-applicant private session. Your account and signals remain strictly
-                  isolated from other applicants.
+                  {t('borrower.privateSessionNote')}
                 </span>
               </div>
             </div>
@@ -432,7 +645,7 @@ export function BorrowerPortal({
         )}
 
         {/* ===================================================================
-            STEP 2 — CREDIT REQUEST SETUP (Amount + Preferred Rhythm ONLY)
+            STEP 2 — LOAN REQUEST SETUP
             =================================================================== */}
         {step === 'request' && account && (
           <motion.div
@@ -448,66 +661,65 @@ export function BorrowerPortal({
                 e.preventDefault();
                 onStepChange('consent');
               }}
-              className="rounded-xl border border-slate-200 bg-white"
+              className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9]"
             >
-              <div className="p-5 sm:p-6">
+              <div className="p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-teal-800">
-                    Step 2 of 4 · Credit Request
+                  <p className="text-xs font-semibold text-[#1B4D3E]">
+                    {t('borrower.step2Badge')}
                   </p>
                   <button
                     type="button"
                     onClick={() => onStepChange('login')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#43554B] hover:text-[#14221B]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Edit Account</span>
+                    <span>{t('borrower.editDetails')}</span>
                   </button>
                 </div>
 
-                <h1 className="mt-1.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                  Configure your working capital request
+                <h1 className="font-display mt-2 text-2xl font-semibold tracking-tight text-[#14221B]">
+                  {t('borrower.howMuchTitle')}
                 </h1>
-                <p className="mt-1 text-xs text-slate-600">
-                  Enter only the amount you need and your preferred Periodic Instalment rhythm.
-                  Bank and UPI signals are fetched read-only in the next step.
+                <p className="mt-1.5 text-xs leading-relaxed text-[#43554B] sm:text-sm">
+                  {t('borrower.howMuchDesc')}
                 </p>
 
-                {/* Dynamically Bound Single Personal Business Identity Card */}
-                <div className="mt-4 flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                {/* Identity Summary Pill */}
+                <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
                   <div
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-700/10 text-teal-800"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E7F0EC] text-[#1B4D3E]"
                     aria-hidden="true"
                   >
                     <Building2 className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-semibold text-slate-900">{account.businessName}</p>
-                      <span className="font-mono text-[11px] font-semibold text-teal-800">
+                      <p className="text-sm font-semibold text-[#14221B]">{account.businessName}</p>
+                      <span className="font-mono text-[11px] font-semibold text-[#1B4D3E]">
                         {account.aaHandle}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-600">
+                    <p className="mt-0.5 text-xs text-[#5A6B61]">
                       +91 {formattedMobile} · {account.location}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="border-t border-slate-200" />
+              <div className="border-t border-[#EFEAE0]" />
 
-              <div className="space-y-5 p-5 sm:p-6">
+              <div className="space-y-6 p-5 sm:p-7">
                 {/* Requested Loan Amount */}
                 <div>
                   <label
                     htmlFor="borrower-requested-loan-amount"
-                    className="block text-xs font-semibold text-slate-800"
+                    className="block text-xs font-semibold text-[#14221B]"
                   >
-                    Requested Loan Amount (₹)
+                    {t('borrower.amountNeeded')}
                   </label>
-                  <div className="mt-1.5 flex items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-600/20">
-                    <span className="mr-2 font-mono text-sm font-semibold text-slate-500 select-none">
+                  <div className="mt-1.5 flex items-center rounded-xl border border-[#D8D0C1] bg-white px-4 py-3 focus-within:border-[#1B4D3E] focus-within:ring-2 focus-within:ring-[#1B4D3E]/20">
+                    <span className="mr-2 font-mono text-base font-semibold text-[#6B7C72] select-none">
                       ₹
                     </span>
                     <input
@@ -519,11 +731,11 @@ export function BorrowerPortal({
                       value={requestedLoan}
                       onChange={handleLoanInputChange}
                       onBlur={handleLoanInputBlur}
-                      className="w-full bg-transparent font-mono text-lg font-bold text-slate-900 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      className="w-full bg-transparent font-mono text-xl font-bold text-[#14221B] tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     />
                   </div>
 
-                  <div className="mt-2 grid grid-cols-4 gap-1.5">
+                  <div className="mt-2.5 grid grid-cols-4 gap-2">
                     {QUICK_LOAN_AMOUNTS.map((amount) => {
                       const active = requestedLoan === amount;
                       return (
@@ -531,10 +743,10 @@ export function BorrowerPortal({
                           key={amount}
                           type="button"
                           onClick={() => onRequestedLoanChange(amount)}
-                          className={`rounded-md border px-2 py-1.5 font-mono text-xs font-medium tabular-nums transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+                          className={`rounded-xl border px-2 py-2 font-mono text-xs font-semibold tabular-nums transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
                             active
-                              ? 'border-teal-700 bg-teal-50 text-teal-900'
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                              ? 'border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E]'
+                              : 'border-[#E6DFD1] bg-white text-[#43554B] hover:border-[#C8DDD2] hover:text-[#14221B]'
                           }`}
                         >
                           {formatCompactINR(amount)}
@@ -542,28 +754,27 @@ export function BorrowerPortal({
                       );
                     })}
                   </div>
-                  <p className="mt-1.5 font-mono text-[11px] text-slate-400 tabular-nums">
-                    Working capital range: ₹10,000 – ₹5,00,000
+                  <p className="mt-1.5 font-mono text-[11px] text-[#6B7C72] tabular-nums">
+                    {t('borrower.amountRange')}
                   </p>
                 </div>
 
-                {/* Preferred Periodic Instalment Rhythm */}
+                {/* Preferred Repayment Rhythm */}
                 <div>
-                  <span className="block text-xs font-semibold text-slate-800">
-                    Preferred Periodic Instalment Rhythm
+                  <span className="block text-xs font-semibold text-[#14221B]">
+                    {t('borrower.rhythmQuestion')}
                   </span>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    Choose how you prefer to repay; final rhythm is also checked against your
-                    verified bank cash-flow velocity.
+                  <p className="mt-0.5 text-xs text-[#5A6B61]">
+                    {t('borrower.rhythmDesc')}
                   </p>
                   <div
-                    className={`mt-2.5 grid gap-2 ${
+                    className={`mt-3 grid gap-2.5 ${
                       isMobileFrame ? 'grid-cols-1' : 'grid-cols-3'
                     }`}
                     role="radiogroup"
-                    aria-label="Preferred periodic instalment rhythm"
+                    aria-label={t('borrower.rhythmQuestion')}
                   >
-                    {RHYTHM_OPTIONS.map((option) => {
+                    {rhythmOptions.map((option) => {
                       const active = preferredRepaymentSchedule === option.value;
                       return (
                         <button
@@ -572,20 +783,20 @@ export function BorrowerPortal({
                           role="radio"
                           aria-checked={active}
                           onClick={() => onPreferredScheduleChange(option.value)}
-                          className={`rounded-lg border p-3 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+                          className={`rounded-2xl border p-3.5 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
                             active
-                              ? 'border-teal-700 bg-teal-50/70'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
+                              ? 'border-[#1B4D3E] bg-[#E7F0EC]/75'
+                              : 'border-[#E6DFD1] bg-white hover:border-[#C8DDD2]'
                           }`}
                         >
                           <p
-                            className={`text-xs font-semibold ${
-                              active ? 'text-teal-950' : 'text-slate-900'
+                            className={`text-sm font-semibold ${
+                              active ? 'text-[#1B4D3E]' : 'text-[#14221B]'
                             }`}
                           >
                             {option.label}
                           </p>
-                          <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                          <p className="mt-1 text-[11px] leading-snug text-[#5A6B61]">
                             {option.helper}
                           </p>
                         </button>
@@ -595,15 +806,13 @@ export function BorrowerPortal({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-slate-200 bg-slate-50/70 px-5 py-4 sm:px-6">
-                <p className="text-[11px] text-slate-500">
-                  No manual sales or income sliders required
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-3xl border-t border-[#EFEAE0] bg-[#FAF8F4] px-5 py-4 sm:px-7">
+                <p className="text-[11px] text-[#5A6B61]">{t('borrower.noPaperwork')}</p>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-teal-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-2.5 text-sm font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
                 >
-                  <span>Continue to RBI AA Consent</span>
+                  <span>{t('borrower.continueToConsent')}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -612,7 +821,7 @@ export function BorrowerPortal({
         )}
 
         {/* ===================================================================
-            STEP 3 — SIMULATED RBI ACCOUNT AGGREGATOR (AA) INTERACTIVE OTP CONSENT
+            STEP 3 — SIMULATED RBI ACCOUNT AGGREGATOR CONSENT
             =================================================================== */}
         {step === 'consent' && account && (
           <motion.div
@@ -623,113 +832,103 @@ export function BorrowerPortal({
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="mx-auto max-w-xl"
           >
-            <div className="rounded-xl border border-slate-200 bg-white">
-              <div className="p-5 sm:p-6">
+            <div className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9]">
+              <div className="p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-teal-800">
-                    Step 3 of 4 · Simulated RBI Account Aggregator
+                  <p className="text-xs font-semibold text-[#1B4D3E]">
+                    {t('borrower.step3Badge')}
                   </p>
                   <button
                     type="button"
                     disabled={verifyingStage !== null}
                     onClick={() => onStepChange('request')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#43554B] hover:text-[#14221B] disabled:opacity-50"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Edit Request</span>
+                    <span>{t('borrower.editLoanRequest')}</span>
                   </button>
                 </div>
 
-                <h1 className="mt-1.5 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                  Approve 10-Minute Read-Only Consent
+                <h1 className="font-display mt-2 text-2xl font-semibold tracking-tight text-[#14221B]">
+                  {t('borrower.consentTitle')}
                 </h1>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Verify via AA OTP to authorize a revocable 10-minute read-only fetch of your
-                  synthetic bank &amp; UPI summary signals.
+                <p className="mt-1.5 text-xs leading-relaxed text-[#43554B] sm:text-sm">
+                  {t('borrower.consentDesc')}
                 </p>
 
                 {/* Consent Artifact Summary */}
-                <dl className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50/70 px-4 text-xs">
-                  <div className="flex items-center justify-between gap-2 py-2.5">
-                    <dt className="text-slate-500">Account Aggregator Handle</dt>
-                    <dd className="font-mono font-semibold text-teal-800">{account.aaHandle}</dd>
+                <dl className="mt-5 divide-y divide-[#EFEAE0] rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] px-4 text-xs">
+                  <div className="flex items-center justify-between gap-2 py-3">
+                    <dt className="text-[#5A6B61]">{t('borrower.aaHandle')}</dt>
+                    <dd className="font-mono font-semibold text-[#1B4D3E]">{account.aaHandle}</dd>
                   </div>
-                  <div className="flex items-center justify-between gap-2 py-2.5">
-                    <dt className="text-slate-500">Linked FIP Account</dt>
-                    <dd className="font-mono font-semibold text-slate-900">
+                  <div className="flex items-center justify-between gap-2 py-3">
+                    <dt className="text-[#5A6B61]">{t('borrower.linkedAccount')}</dt>
+                    <dd className="font-mono font-semibold text-[#14221B]">
                       {account.accountMask}
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between gap-2 py-2.5">
-                    <dt className="text-slate-500">Applicant / Shop Name</dt>
-                    <dd className="font-semibold text-slate-900 text-right">
+                  <div className="flex items-center justify-between gap-2 py-3">
+                    <dt className="text-[#5A6B61]">{t('borrower.applicantBusiness')}</dt>
+                    <dd className="text-right font-semibold text-[#14221B]">
                       {account.businessName}
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between gap-2 py-2.5">
-                    <dt className="text-slate-500">Consent Scope &amp; Duration</dt>
-                    <dd className="font-mono font-semibold text-slate-900">
-                      10-Min · Read-Only Fetch
+                  <div className="flex items-center justify-between gap-2 py-3">
+                    <dt className="text-[#5A6B61]">{t('borrower.accessWindow')}</dt>
+                    <dd className="font-mono font-semibold text-[#14221B]">
+                      {t('borrower.accessWindowValue')}
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between gap-2 py-2.5">
-                    <dt className="text-slate-500">Requested Facility</dt>
-                    <dd className="font-mono font-semibold text-slate-900 tabular-nums">
-                      {formatINR(requestedLoan)} · {preferredRepaymentSchedule} preferred
-                    </dd>
-                  </div>
-                  <div className="flex items-start justify-between gap-4 py-2.5">
-                    <dt className="shrink-0 text-slate-500">Derived Signals (5)</dt>
-                    <dd className="text-right text-[11px] leading-snug text-slate-700">
-                      Unique UPI Payers, 6m NACH Bounces, Inflow-to-Outflow CV, Liquidity Cushion,
-                      Cash-Deposit Regularity
+                  <div className="flex items-center justify-between gap-2 py-3">
+                    <dt className="text-[#5A6B61]">{t('borrower.yourLoanRequest')}</dt>
+                    <dd className="font-mono font-semibold text-[#14221B] tabular-nums">
+                      {formatINR(requestedLoan)} · {preferredRepaymentSchedule}
                     </dd>
                   </div>
                 </dl>
 
                 {/* Zero-Retention Privacy Badge */}
                 <div
-                  className="mt-4 flex items-start gap-2.5 rounded-lg border border-teal-200 bg-teal-50/70 p-3.5"
+                  className="mt-4 flex items-start gap-3 rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/65 p-4"
                   role="note"
                 >
                   <ShieldCheck
-                    className="mt-0.5 h-4 w-4 shrink-0 text-teal-800"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4D3E]"
                     aria-hidden="true"
                   />
                   <div className="space-y-0.5">
-                    <p className="text-xs font-semibold text-teal-950">
-                      Privacy &amp; Zero-Retention Guarantee
+                    <p className="text-xs font-semibold text-[#14221B]">
+                      {t('borrower.zeroRetentionTitle')}
                     </p>
-                    <p className="text-xs leading-relaxed text-teal-900">
-                      Encrypted, revocable read-only consent. Only derived financial ratios are
-                      computed in memory; raw bank statements are never stored.
+                    <p className="text-xs leading-relaxed text-[#2A3B32]">
+                      {t('borrower.zeroRetentionDesc')}
                     </p>
                   </div>
                 </div>
               </div>
 
               {/* Interactive OTP Step Container */}
-              <div className="rounded-b-xl border-t border-slate-200 bg-slate-50/70 p-5 sm:p-6">
+              <div className="rounded-b-3xl border-t border-[#EFEAE0] bg-[#FAF8F4] p-5 sm:p-7">
                 {verifyingStage !== null ? (
-                  /* Animated 1.5s ratio-computation sequence (runs ONLY after OTP submit) */
                   <div
-                    className="space-y-3 rounded-lg border border-teal-200 bg-white p-4"
+                    className="space-y-3 rounded-2xl border border-[#C8DDD2] bg-white p-4"
                     role="status"
                     aria-live="polite"
                   >
                     <div className="flex items-center gap-2.5">
                       <Loader2
-                        className="h-4 w-4 shrink-0 animate-spin text-teal-700"
+                        className="h-4 w-4 shrink-0 animate-spin text-[#1B4D3E]"
                         aria-hidden="true"
                       />
-                      <span className="text-xs font-semibold text-slate-900">
+                      <span className="text-xs font-semibold text-[#14221B]">
                         {verificationStages[verifyingStage]}
                       </span>
                     </div>
 
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFEAE0]">
                       <motion.div
-                        className="h-full origin-left rounded-full bg-teal-700"
+                        className="h-full origin-left rounded-full bg-[#1B4D3E]"
                         initial={{ scaleX: 0.12 }}
                         animate={{ scaleX: (verifyingStage + 1) / verificationStages.length }}
                         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
@@ -745,10 +944,10 @@ export function BorrowerPortal({
                             key={stageLabel}
                             className={`flex items-center gap-1.5 ${
                               done
-                                ? 'text-emerald-700'
+                                ? 'text-[#3A7D68]'
                                 : active
-                                  ? 'font-semibold text-teal-900'
-                                  : 'text-slate-400'
+                                  ? 'font-semibold text-[#1B4D3E]'
+                                  : 'text-[#8C9A90]'
                             }`}
                           >
                             <span className="font-mono">{done ? '✓' : active ? '→' : '·'}</span>
@@ -759,53 +958,46 @@ export function BorrowerPortal({
                     </ul>
                   </div>
                 ) : !aaOtpSent ? (
-                  /* Stage A: Send OTP (does NOT auto-verify) */
                   <div className="space-y-2.5">
                     <button
                       type="button"
                       onClick={handleSendAaOtp}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-3 text-xs font-semibold text-white transition-all duration-150 hover:bg-teal-800 active:scale-[0.99] sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-3 text-sm font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
                     >
                       <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Send OTP to +91 {formattedMobile}</span>
+                      <span>{t('borrower.sendOtp', { mobile: formattedMobile })}</span>
                     </button>
-                    <p className="text-center text-[11px] text-slate-500">
-                      You will enter the 6-digit AA OTP on the next step before any read-only fetch
-                      begins.
+                    <p className="text-center text-[11px] text-[#5A6B61]">
+                      {t('borrower.otpDemoNotice')}
                     </p>
                   </div>
                 ) : (
-                  /* Stage B: Interactive 6-Digit OTP Input Box + Resend OTP + Verify & Grant Consent */
                   <motion.form
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                     onSubmit={handleVerifyAaOtpSubmit}
-                    className="space-y-4 rounded-lg border border-slate-200 bg-white p-4"
+                    className="space-y-4 rounded-2xl border border-[#E6DFD1] bg-white p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <label
                           htmlFor="aa-consent-otp"
-                          className="block text-xs font-bold text-slate-900"
+                          className="block text-xs font-bold text-[#14221B]"
                         >
-                          Enter 6-Digit RBI AA Consent OTP
+                          {t('borrower.enterOtpLabel')}
                         </label>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-600">
-                          Simulated AA OTP sent to{' '}
-                          <span className="font-mono font-semibold text-slate-800">
-                            +91 {formattedMobile}
-                          </span>{' '}
-                          — enter any 6-digit code to verify.
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-[#5A6B61]">
+                          {t('borrower.otpSentTo', { mobile: formattedMobile })}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={handleResendAaOtp}
-                        className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-teal-800 transition-colors hover:text-teal-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded"
+                        className="inline-flex shrink-0 items-center gap-1 rounded text-xs font-semibold text-[#1B4D3E] transition-colors hover:text-[#14221B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
                       >
                         <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                        <span>Resend OTP</span>
+                        <span>{t('borrower.resendOtp')}</span>
                       </button>
                     </div>
 
@@ -823,32 +1015,32 @@ export function BorrowerPortal({
                           setAaOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
                           setAaOtpError(null);
                         }}
-                        className="w-full rounded-lg border border-slate-300 bg-slate-50/50 px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.55em] text-slate-900 tabular-nums placeholder:tracking-[0.45em] placeholder:text-slate-400 focus:border-teal-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                        className="w-full rounded-xl border border-[#D8D0C1] bg-[#FAF8F4] px-4 py-3 text-center font-mono text-xl font-bold tracking-[0.55em] text-[#14221B] tabular-nums placeholder:tracking-[0.45em] placeholder:text-[#8C9A90] focus:border-[#1B4D3E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
                       />
-                      <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
+                      <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#5A6B61]">
                         <span className="font-mono tabular-nums">
-                          {aaOtpCode.length}/6 digits entered
+                          {t('borrower.otpDigitsEntered', { count: aaOtpCode.length })}
                         </span>
                         {aaResendCount > 0 && (
-                          <span className="font-medium text-teal-700">
-                            OTP resent ({aaResendCount})
+                          <span className="font-medium text-[#1B4D3E]">
+                            {t('borrower.otpResentCount', { count: aaResendCount })}
                           </span>
                         )}
                       </div>
                     </div>
 
                     {aaOtpError && (
-                      <p className="text-xs font-medium text-red-700" role="alert">
+                      <p className="text-xs font-medium text-[#A93B2F]" role="alert">
                         {aaOtpError}
                       </p>
                     )}
 
                     <button
                       type="submit"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-3 text-xs font-semibold text-white transition-all duration-150 hover:bg-teal-800 active:scale-[0.99] sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-3 text-sm font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
                     >
                       <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>Verify OTP &amp; Grant 10-Min Consent</span>
+                      <span>{t('borrower.verifyViewSummary')}</span>
                     </button>
                   </motion.form>
                 )}
@@ -858,47 +1050,99 @@ export function BorrowerPortal({
         )}
 
         {/* ===================================================================
-            STEP 4 — PERSONAL BORROWER DASHBOARD (Strictly Single-User, Zero AI)
+            STEP 4 — CONSENT EXPIRED / UNAUTHORIZED GUARD
             =================================================================== */}
-        {step === 'dashboard' && account && assessment && (
+        {step === 'dashboard' && account && !isConsentValid && (
+          <motion.div
+            key="borrower-consent-expired"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto max-w-lg rounded-3xl border border-[#E2D4BC] bg-[#FFFDF9] p-6 sm:p-8"
+            role="alert"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FBF2E6] text-[#B96B2B]">
+              <AlertCircle className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h1 className="font-display mt-4 text-2xl font-semibold text-[#14221B]">
+              {t('borrower.expiredTitle')}
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#43554B]">
+              {t('borrower.expiredDesc', { amount: formatINR(requestedLoan) })}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onStepChange('consent')}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-2.5 text-sm font-semibold text-[#FAF8F4] transition-colors hover:bg-[#153D31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>{t('borrower.renewConsent')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onStepChange('request')}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#D8D0C1] bg-white px-4 py-2.5 text-sm font-semibold text-[#14221B] transition-colors hover:bg-[#FAF8F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
+              >
+                <Edit3 className="h-4 w-4" aria-hidden="true" />
+                <span>{t('borrower.editLoanRequest')}</span>
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ===================================================================
+            STEP 4 — PERSONAL BORROWER DASHBOARD (Plain-Language Finova Design)
+            =================================================================== */}
+        {step === 'dashboard' && account && assessment && plainInsights && isConsentValid && (
           <motion.div
             key="borrower-step-dashboard"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-5"
+            className="space-y-6"
           >
-            {/* Top Dynamically Bound Personal Business Header */}
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            {/* Top Welcome Identity Header + Live Consent Timer */}
+            <div className="flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-6">
               <div>
-                <p className="font-mono text-xs font-medium text-teal-800">
-                  Private Borrower Dashboard · {account.aaHandle}
+                <p className="text-xs font-semibold text-[#1B4D3E]">
+                  {t('borrower.summaryHeader', { handle: account.aaHandle })}
                 </p>
                 <h1
-                  className={
-                    isMobileFrame
-                      ? 'mt-0.5 text-base font-bold tracking-tight text-slate-900'
-                      : 'mt-0.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl'
-                  }
+                  className={`font-display mt-1 font-semibold tracking-tight text-[#14221B] ${
+                    isMobileFrame ? 'text-xl' : 'text-2xl sm:text-3xl'
+                  }`}
                 >
                   {account.businessName}
                 </h1>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="mt-1 text-xs text-[#5A6B61]">
                   +91 {formattedMobile} · {account.businessType} · {account.location}
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-slate-600">
-                <Clock className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-                <span>AA Consent Timer:</span>
-                <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {formatCountdown(remainingConsentSeconds)}
-                </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#C8DDD2] bg-[#E7F0EC]/70 px-3.5 py-1.5 text-xs text-[#1B4D3E]">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t('borrower.sessionActive')}</span>
+                  <span className="font-mono font-bold tabular-nums">
+                    {formatCountdown(remainingConsentSeconds)}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onStepChange('request')}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D8D0C1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#14221B] transition-colors hover:border-[#1B4D3E]/50 hover:bg-[#FAF8F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
+                >
+                  <Edit3 className="h-3.5 w-3.5 text-[#1B4D3E]" aria-hidden="true" />
+                  <span>{t('borrower.editLoanRequest')}</span>
+                </button>
               </div>
             </div>
 
-            {/* Sidebar (Desktop) + Horizontal Tab Strip (Mobile Frame) */}
+            {/* Sidebar (Desktop) + Tabs (Mobile Frame) */}
             <div
               className={
                 isMobileFrame
@@ -906,20 +1150,19 @@ export function BorrowerPortal({
                   : 'grid grid-cols-1 items-start gap-6 lg:grid-cols-12'
               }
             >
-              {/* Navigation */}
-              <aside className={isMobileFrame ? '' : 'lg:col-span-3 lg:sticky lg:top-20'}>
+              <aside className={isMobileFrame ? '' : 'lg:col-span-3 lg:sticky lg:top-20 space-y-4'}>
                 <nav
                   aria-label="Borrower dashboard sections"
                   className={
                     isMobileFrame
-                      ? 'grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1'
-                      : 'space-y-1 rounded-xl border border-slate-200 bg-white p-2'
+                      ? 'grid grid-cols-3 gap-1 rounded-2xl border border-[#E6DFD1] bg-[#F4EFE6] p-1'
+                      : 'space-y-1 rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-2'
                   }
                 >
                   {[
-                    { id: 'overview' as const, label: 'Overview', Icon: LayoutDashboard },
-                    { id: 'signals' as const, label: 'Cash-Flow & Signals', Icon: Activity },
-                    { id: 'privacy' as const, label: 'Consent & Privacy', Icon: ShieldCheck },
+                    { id: 'overview' as const, label: t('borrower.tabSummary'), Icon: LayoutDashboard },
+                    { id: 'signals' as const, label: t('borrower.tabHabits'), Icon: Activity },
+                    { id: 'privacy' as const, label: t('borrower.tabConsent'), Icon: ShieldCheck },
                   ].map(({ id, label, Icon }) => {
                     const active = activeTab === id;
                     return (
@@ -931,23 +1174,23 @@ export function BorrowerPortal({
                           setShowSubmittedConfirmation(false);
                         }}
                         aria-current={active ? 'page' : undefined}
-                        className={`flex items-center gap-2 rounded-lg text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+                        className={`flex items-center gap-2 rounded-xl text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
                           isMobileFrame
                             ? `justify-center px-2 py-2 ${
                                 active
-                                  ? 'bg-white text-teal-900 shadow-xs'
-                                  : 'text-slate-600 hover:text-slate-900'
+                                  ? 'bg-white text-[#1B4D3E] shadow-xs'
+                                  : 'text-[#5A6B61] hover:text-[#14221B]'
                               }`
-                            : `w-full px-3 py-2.5 text-left ${
+                            : `w-full px-3.5 py-2.5 text-left ${
                                 active
-                                  ? 'bg-teal-50 text-teal-900'
-                                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                                  ? 'bg-[#E7F0EC] text-[#1B4D3E]'
+                                  : 'text-[#43554B] hover:bg-[#FAF8F4] hover:text-[#14221B]'
                               }`
                         }`}
                       >
                         <Icon
-                          className={`h-3.5 w-3.5 shrink-0 ${
-                            active ? 'text-teal-700' : 'text-slate-400'
+                          className={`h-4 w-4 shrink-0 ${
+                            active ? 'text-[#1B4D3E]' : 'text-[#8C9A90]'
                           }`}
                           aria-hidden="true"
                         />
@@ -960,48 +1203,51 @@ export function BorrowerPortal({
                 </nav>
 
                 {!isMobileFrame && (
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-xs">
-                    <p className="font-semibold text-slate-900">Active Request Summary</p>
-                    <dl className="mt-2.5 space-y-2 text-[11px]">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">AA Handle</dt>
-                        <dd className="truncate font-mono font-semibold text-teal-800">
-                          {account.aaHandle}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Requested</dt>
-                        <dd className="font-mono font-semibold text-slate-900 tabular-nums">
-                          {formatINR(requestedLoan)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Preferred rhythm</dt>
-                        <dd className="font-semibold text-slate-900">
-                          {preferredRepaymentSchedule}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-slate-500">Lender Queue</dt>
-                        <dd
-                          className={`font-semibold ${
-                            submittedApplication ? 'text-emerald-700' : 'text-amber-700'
-                          }`}
-                        >
+                  <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 text-xs">
+                    <p className="font-semibold text-[#14221B]">{t('borrower.quickActions')}</p>
+                    <div className="mt-3 space-y-2">
+                      <button
+                        type="button"
+                        onClick={handleSubmitApplication}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-3.5 py-2.5 text-xs font-semibold text-[#FAF8F4] transition-colors hover:bg-[#153D31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
+                      >
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
                           {submittedApplication
-                            ? submittedApplication.reviewStatus
-                            : 'Not yet submitted'}
-                        </dd>
-                      </div>
-                    </dl>
+                            ? hasUnsyncedChanges
+                              ? t('borrower.updateSentApp')
+                              : t('borrower.viewReceipt')
+                            : t('borrower.submitToLender')}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onStepChange('request')}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E6DFD1] bg-[#FAF8F4] px-3.5 py-2 text-xs font-semibold text-[#14221B] transition-colors hover:border-[#1B4D3E]/40"
+                      >
+                        <Edit3 className="h-3.5 w-3.5 text-[#1B4D3E]" aria-hidden="true" />
+                        <span>{t('borrower.editLoanRequest')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('privacy');
+                          setShowSubmittedConfirmation(false);
+                        }}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#E6DFD1] bg-white px-3.5 py-2 text-xs font-semibold text-[#43554B] transition-colors hover:text-[#14221B]"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#1B4D3E]" aria-hidden="true" />
+                        <span>{t('borrower.tabConsent')}</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </aside>
 
-              {/* Active Tab Content */}
+              {/* Main Tab Content */}
               <div className={isMobileFrame ? '' : 'lg:col-span-9'}>
                 <AnimatePresence mode="wait">
-                  {/* TAB 1: OVERVIEW (or Submission Confirmation Screen) */}
+                  {/* TAB 1A: SUBMISSION RECEIPT */}
                   {activeTab === 'overview' && showSubmittedConfirmation && submittedApplication ? (
                     <motion.div
                       key="borrower-confirmation"
@@ -1009,57 +1255,56 @@ export function BorrowerPortal({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                      className="rounded-xl border border-emerald-200 bg-white p-6 sm:p-8"
+                      className="rounded-3xl border border-[#C8DDD2] bg-[#FFFDF9] p-6 sm:p-8"
                     >
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E7F0EC] text-[#1B4D3E]">
                         <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                       </div>
-                      <h2 className="mt-4 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                        Application Submitted to Partner Lender
+                      <h2 className="font-display mt-4 text-2xl font-semibold tracking-tight text-[#14221B]">
+                        Sent to Partner Lender
                       </h2>
-                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                        Derived bank &amp; UPI ratios for{' '}
-                        <strong className="text-slate-900">{account.businessName}</strong> (
-                        <span className="font-mono text-teal-800">{account.aaHandle}</span>) have
-                        been pushed to the NBFC partner underwriting queue. No raw bank statements
-                        were shared or stored.
+                      <p className="mt-2 text-sm leading-relaxed text-[#43554B]">
+                        Your financial summary for{' '}
+                        <strong className="text-[#14221B]">{account.businessName}</strong> has been
+                        shared with our partner lender queue. Only your derived averages and terms
+                        were sent—no raw bank statements were shared or saved.
                       </p>
 
-                      <dl className="mt-5 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4 text-xs sm:grid-cols-4">
+                      <dl className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-4 text-xs sm:grid-cols-4">
                         <div>
-                          <dt className="text-[11px] text-slate-500">Reference ID</dt>
-                          <dd className="mt-0.5 font-mono font-bold text-slate-900 tabular-nums">
+                          <dt className="text-[11px] text-[#6B7C72]">Reference ID</dt>
+                          <dd className="mt-0.5 font-mono font-bold text-[#14221B] tabular-nums">
                             {submittedApplication.referenceCode}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-slate-500">Requested Amount</dt>
-                          <dd className="mt-0.5 font-mono font-bold text-slate-900 tabular-nums">
+                          <dt className="text-[11px] text-[#6B7C72]">Your Request</dt>
+                          <dd className="mt-0.5 font-mono font-bold text-[#14221B] tabular-nums">
                             {formatINR(submittedApplication.requestedLoan)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-slate-500">Eligible Limit</dt>
-                          <dd className="mt-0.5 font-mono font-bold text-emerald-700 tabular-nums">
+                          <dt className="text-[11px] text-[#6B7C72]">Suggested Limit</dt>
+                          <dd className="mt-0.5 font-mono font-bold text-[#1B4D3E] tabular-nums">
                             {formatINR(assessment.recommendedLoanAmount)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-slate-500">Queue Status</dt>
-                          <dd className="mt-0.5 font-semibold text-teal-800">
+                          <dt className="text-[11px] text-[#6B7C72]">Status</dt>
+                          <dd className="mt-0.5 font-semibold text-[#1B4D3E]">
                             {submittedApplication.reviewStatus}
                           </dd>
                         </div>
                       </dl>
 
-                      <div className="mt-5 flex flex-wrap items-center gap-3">
+                      <div className="mt-6 flex flex-wrap items-center gap-3">
                         <button
                           type="button"
                           onClick={() => setShowSubmittedConfirmation(false)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B4D3E] px-5 py-2.5 text-sm font-semibold text-[#FAF8F4] transition-colors hover:bg-[#153D31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
                         >
-                          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Return to Overview</span>
+                          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                          <span>Back to My Summary</span>
                         </button>
                         <button
                           type="button"
@@ -1067,56 +1312,52 @@ export function BorrowerPortal({
                             setShowSubmittedConfirmation(false);
                             setActiveTab('privacy');
                           }}
-                          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                          className="rounded-xl border border-[#D8D0C1] bg-white px-4 py-2.5 text-sm font-semibold text-[#14221B] transition-colors hover:bg-[#FAF8F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
                         >
-                          Manage AA Consent
+                          Manage Consent
                         </button>
                       </div>
                     </motion.div>
                   ) : activeTab === 'overview' ? (
+                    /* TAB 1B: SIMPLIFIED BORROWER OVERVIEW */
                     <motion.div
                       key="borrower-tab-overview"
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                      className="rounded-xl border border-slate-200 bg-white"
+                      className="space-y-6"
                     >
-                      {/* Top Hero: Animated Stability Gauge & Readiness Tier */}
-                      <div className="p-5 sm:p-6">
+                      {/* Hero Card: Your Financial Health */}
+                      <div className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7">
                         <div
-                          className={`flex gap-5 ${
+                          className={`flex gap-6 ${
                             isMobileFrame
                               ? 'flex-col items-center text-center'
                               : 'flex-col items-start justify-between sm:flex-row sm:items-center'
                           }`}
                         >
                           <div className={isMobileFrame ? 'order-2 w-full' : 'min-w-0 flex-1'}>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                              <span className="font-medium text-slate-500">
-                                Readiness Tier:{' '}
-                                <strong className="font-semibold text-slate-900">
-                                  {assessment.readinessTier}
-                                </strong>
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="rounded-full bg-[#E7F0EC] px-3 py-1 font-semibold text-[#1B4D3E]">
+                                Your Financial Health · {getPlainReadinessLabel(assessment.readinessTier)}
                               </span>
-                              <span aria-hidden="true" className="text-slate-300">
-                                ·
-                              </span>
-                              <span
-                                className={`font-semibold ${
-                                  assessment.isCashHeavyProfile
-                                    ? 'text-teal-800'
-                                    : 'text-slate-600'
-                                }`}
-                              >
-                                {assessment.profileTag}
+                              <span className="rounded-full border border-[#E6DFD1] bg-[#FAF8F4] px-3 py-1 text-[#43554B]">
+                                {assessment.isCashHeavyProfile
+                                  ? 'Cash-First Business'
+                                  : 'Digital & Bank Verified'}
                               </span>
                             </div>
-                            <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-900">
-                              {assessment.underwritingDecision}
+
+                            <h2 className="font-display mt-3 text-xl font-semibold tracking-tight text-[#14221B] sm:text-2xl">
+                              {plainInsights.headline}
                             </h2>
-                            <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                              {getReadinessDescriptor(assessment.readinessTier)}
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#43554B] sm:text-sm">
+                              {assessment.recommendedLoanAmount > 0
+                                ? `Based on your monthly cash flow, you can comfortably explore up to ${formatINR(
+                                    assessment.recommendedLoanAmount
+                                  )} over ${assessment.tenureMonths} months (${assessment.indicativeInterestRange}).`
+                                : 'Right now expenses meet or exceed income, so taking a loan would add pressure. Focus on building a positive monthly balance first.'}
                             </p>
                           </div>
 
@@ -1124,182 +1365,254 @@ export function BorrowerPortal({
                             <StabilityGauge
                               score={assessment.stabilityScore}
                               tier={assessment.readinessTier}
+                              subtitle={`${assessment.readinessTier} Tier`}
                             />
                           </div>
                         </div>
 
                         {assessment.knockOutTriggered && (
-                          <div className="mt-4 rounded-lg border border-red-200 bg-red-50/80 p-3.5 text-xs text-red-900">
-                            <p className="font-semibold text-red-950">
-                              Safety Policy Cap Applied (Watchlist Tier)
+                          <div className="mt-5 rounded-2xl border border-[#E2B5AF] bg-[#FDF1EF] p-4 text-xs text-[#6B241C]">
+                            <p className="font-semibold text-[#A93B2F]">
+                              Protective Limit Active
                             </p>
-                            <ul className="mt-1 space-y-1">
-                              {assessment.knockOutRules
-                                .filter((r) => r.triggered)
-                                .map((rule) => (
-                                  <li key={rule.code}>
-                                    <span className="font-mono font-semibold">{rule.code}</span>:{' '}
-                                    {rule.observed} ({rule.actionTaken})
-                                  </li>
-                                ))}
-                            </ul>
+                            <p className="mt-1 leading-relaxed">
+                              To prevent repayment stress, our safety rules capped the suggested
+                              loan size until monthly cash flow or auto-debit history settles.
+                            </p>
                           </div>
                         )}
+                      </div>
 
-                        {/* Recommended Fair Credit Terms Grid */}
-                        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200">
-                          <div className="bg-slate-50/70 p-3.5 sm:p-4">
-                            <p className="text-xs text-slate-500">Recommended loan</p>
-                            <p className="mt-1 font-mono text-lg font-bold tracking-tight text-slate-900 tabular-nums sm:text-xl">
-                              {assessment.recommendedLoanAmount === 0
-                                ? '₹0'
-                                : formatINR(assessment.recommendedLoanAmount)}
-                            </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
-                              {assessment.recommendedLoanAmount === 0
-                                ? 'Non-positive surplus'
-                                : assessment.starterTrancheLadder.isActive
-                                  ? 'Starter Tranche 1 Cap'
-                                  : `${Math.round(assessment.loanCoverageRatio * 100)}% of ${formatINR(requestedLoan)}`}
-                            </p>
-                          </div>
+                      {/* 6 Plain-Language Financial Summary Cards */}
+                      <div
+                        className={`grid gap-3.5 ${
+                          isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                        }`}
+                      >
+                        {/* 1. Your Financial Health */}
+                        <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
+                          <p className="text-xs font-medium text-[#5A6B61]">Your Financial Health</p>
+                          <p className="mt-2 font-mono text-2xl font-bold text-[#1B4D3E] tabular-nums">
+                            {assessment.stabilityScore}
+                            <span className="text-sm font-normal text-[#6B7C72]"> / 100</span>
+                          </p>
+                          <p className="mt-1 text-xs text-[#43554B]">
+                            {getPlainReadinessLabel(assessment.readinessTier)} ({assessment.readinessTier})
+                          </p>
+                        </div>
 
-                          <div className="bg-slate-50/70 p-3.5 sm:p-4">
-                            <p className="text-xs text-slate-500">Tenure</p>
-                            <p className="mt-1 font-mono text-lg font-bold tracking-tight text-slate-900 tabular-nums sm:text-xl">
-                              {assessment.recommendedLoanAmount === 0
-                                ? '—'
-                                : `${assessment.tenureMonths} months`}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              {assessment.recommendedLoanAmount === 0
-                                ? 'Not eligible'
-                                : `Safe Repayment ≤${assessment.maxRepaymentRatioPercent}% surplus`}
-                            </p>
-                          </div>
+                        {/* 2. Money Coming In */}
+                        <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
+                          <p className="text-xs font-medium text-[#5A6B61]">Money Coming In</p>
+                          <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
+                            {formatINR(assessment.effectiveSignals.avgMonthlyInflow)}
+                          </p>
+                          <p className="mt-1 text-xs text-[#43554B]">Average received each month</p>
+                        </div>
 
-                          <div className="bg-slate-50/70 p-3.5 sm:p-4">
-                            <p className="text-xs text-slate-500">Periodic instalment</p>
-                            <p className="mt-1 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                              {assessment.recommendedLoanAmount === 0
-                                ? '—'
-                                : assessment.repaymentSchedule}
-                            </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
-                              {assessment.recommendedLoanAmount === 0
-                                ? 'N/A'
-                                : `${formatINR(assessment.periodicInstalment)} / ${
-                                    assessment.repaymentSchedule === 'Daily'
-                                      ? 'operating day'
-                                      : assessment.repaymentSchedule === 'Weekly'
-                                        ? 'week'
-                                        : 'month'
-                                  }`}
-                              {preferredRepaymentSchedule !== assessment.repaymentSchedule &&
-                              assessment.recommendedLoanAmount > 0
-                                ? ` · Pref: ${preferredRepaymentSchedule}`
-                                : ''}
-                            </p>
-                          </div>
+                        {/* 3. Money Going Out */}
+                        <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
+                          <p className="text-xs font-medium text-[#5A6B61]">Money Going Out</p>
+                          <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
+                            {formatINR(assessment.effectiveSignals.avgMonthlyOutflow)}
+                          </p>
+                          <p className="mt-1 text-xs text-[#43554B]">Average spent each month</p>
+                        </div>
 
-                          <div className="bg-slate-50/70 p-3.5 sm:p-4">
-                            <p className="text-xs text-slate-500">Indicative interest</p>
-                            <p className="mt-1 font-mono text-base font-bold tracking-tight text-slate-900 tabular-nums sm:text-lg">
-                              {assessment.recommendedLoanAmount === 0
-                                ? '—'
-                                : assessment.indicativeInterestRange}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              {assessment.recommendedLoanAmount === 0
-                                ? 'N/A'
-                                : 'Tier-based APR guidance'}
-                            </p>
+                        {/* 4. Money Left Each Month */}
+                        <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
+                          <p className="text-xs font-medium text-[#5A6B61]">Money Left Each Month</p>
+                          <p
+                            className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
+                              assessment.monthlyNetSurplus > 0
+                                ? 'text-[#1B4D3E]'
+                                : 'text-[#A93B2F]'
+                            }`}
+                          >
+                            {assessment.monthlyNetSurplus < 0
+                              ? `-${formatINR(Math.abs(assessment.monthlyNetSurplus))}`
+                              : formatINR(assessment.monthlyNetSurplus)}
+                          </p>
+                          <p className="mt-1 text-xs text-[#43554B]">
+                            {assessment.monthlyNetSurplus > 0
+                              ? 'Available after monthly costs'
+                              : 'Costs exceed income right now'}
+                          </p>
+                        </div>
+
+                        {/* 5. Estimated Repayment */}
+                        <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
+                          <p className="text-xs font-medium text-[#5A6B61]">Estimated Repayment</p>
+                          <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
+                            {assessment.recommendedLoanAmount === 0
+                              ? '₹0'
+                              : `${formatINR(assessment.estimatedMonthlyRepayment)}`}
+                            <span className="text-xs font-normal text-[#6B7C72]"> / mo</span>
+                          </p>
+                          <p className="mt-1 font-mono text-xs text-[#43554B] tabular-nums">
+                            {assessment.recommendedLoanAmount === 0
+                              ? 'Not eligible right now'
+                              : `${formatINR(assessment.periodicInstalment)} (${assessment.repaymentSchedule}) · ${assessment.tenureMonths}m`}
+                          </p>
+                        </div>
+
+                        {/* 6. Your Loan Request */}
+                        <div className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/45 p-4 sm:p-5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-medium text-[#1B4D3E]">Your Loan Request</p>
+                            <button
+                              type="button"
+                              onClick={() => onStepChange('request')}
+                              className="text-[11px] font-semibold text-[#1B4D3E] underline underline-offset-2 hover:text-[#14221B]"
+                            >
+                              Edit
+                            </button>
                           </div>
+                          <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
+                            {formatINR(requestedLoan)}
+                          </p>
+                          <p className="mt-1 font-mono text-xs text-[#1B4D3E] tabular-nums">
+                            Suggested safe limit: {formatINR(assessment.recommendedLoanAmount)}
+                          </p>
                         </div>
                       </div>
 
-                      <div className="border-t border-slate-200" />
+                      {/* What This Means for You — Plain-Language Explanation */}
+                      <section
+                        aria-labelledby="what-this-means-heading"
+                        className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E7F0EC] text-[#1B4D3E]">
+                            <HeartHandshake className="h-4 w-4" aria-hidden="true" />
+                          </div>
+                          <div>
+                            <h3
+                              id="what-this-means-heading"
+                              className="font-display text-lg font-semibold text-[#14221B]"
+                            >
+                              What This Means for You
+                            </h3>
+                            <p className="text-xs text-[#5A6B61]">
+                              Plain-language reasons behind your financial health summary
+                            </p>
+                          </div>
+                        </div>
 
-                      <div className="space-y-6 p-5 sm:p-6">
-                        {assessment.starterTrancheLadder.isActive && (
-                          <StarterTrancheLadderCard
-                            ladder={assessment.starterTrancheLadder}
-                            recommendedLoanAmount={assessment.recommendedLoanAmount}
-                            isMobileFrame={isMobileFrame}
-                          />
-                        )}
+                        <ul className="mt-4 space-y-3">
+                          {plainInsights.points.map((point) => (
+                            <li
+                              key={point.label}
+                              className="flex items-start gap-3 rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4] p-3.5"
+                            >
+                              <span
+                                className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                                  point.tone === 'good'
+                                    ? 'bg-[#1B4D3E]'
+                                    : point.tone === 'care'
+                                      ? 'bg-[#B96B2B]'
+                                      : 'bg-[#6B7C72]'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-[#14221B]">
+                                  {point.label}
+                                </p>
+                                <p className="mt-0.5 text-xs leading-relaxed text-[#43554B]">
+                                  {point.text}
+                                </p>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
 
-                        <CashFlowChart assessment={assessment} />
+                      {/* Starter Tranche Ladder (if cash-heavy) */}
+                      {assessment.starterTrancheLadder.isActive && (
+                        <StarterTrancheLadderCard
+                          ladder={assessment.starterTrancheLadder}
+                          recommendedLoanAmount={assessment.recommendedLoanAmount}
+                          isMobileFrame={isMobileFrame}
+                        />
+                      )}
 
-                        {/* Interactive Submit to Partner Lender Action Bar */}
-                        <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4 sm:p-5">
-                          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                            <div className="min-w-0">
-                              <p className="text-sm font-bold text-slate-900">
-                                {submittedApplication
-                                  ? `Submitted to Partner Lender · Ref ${submittedApplication.referenceCode}`
-                                  : 'Ready to submit to our NBFC Partner?'}
-                              </p>
-                              <p className="mt-0.5 text-xs text-slate-600">
-                                {submittedApplication
-                                  ? `Current underwriting status: ${submittedApplication.reviewStatus}. ${
-                                      hasUnsyncedChanges
-                                        ? 'You updated your requested terms—sync the update below.'
-                                        : 'Your live request is now visible in the Lender Portal queue.'
-                                    }`
-                                  : 'Shares only your derived ratios and deterministic terms with the partner underwriting desk.'}
-                              </p>
-                            </div>
+                      {/* Monthly Money Flow Graph */}
+                      <div className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7">
+                        <CashFlowChart assessment={assessment} simplified={true} />
+                      </div>
 
+                      {/* Primary Action Card: Submit to Partner Lender */}
+                      <div className="rounded-3xl border border-[#C8DDD2] bg-[#E7F0EC]/65 p-5 sm:p-6">
+                        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-base font-semibold text-[#14221B]">
+                              {submittedApplication
+                                ? `Shared with Partner Lender · Ref ${submittedApplication.referenceCode}`
+                                : 'Ready to share with a partner lender?'}
+                            </p>
+                            <p className="text-xs leading-relaxed text-[#2A3B32]">
+                              {submittedApplication
+                                ? `Current status: ${submittedApplication.reviewStatus}. ${
+                                    hasUnsyncedChanges
+                                      ? 'You changed your loan amount—send the updated request below.'
+                                      : 'Your summary is visible in the Lender Portal queue.'
+                                  }`
+                                : 'Sends only your summary numbers and suggested terms—never your raw bank statement.'}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                             <button
                               type="button"
                               onClick={handleSubmitApplication}
-                              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-teal-800 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
+                              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-3 text-xs font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
                             >
                               <Send className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>
                                 {submittedApplication
                                   ? hasUnsyncedChanges
-                                    ? 'Sync Updated Application'
+                                    ? 'Sync Updated Request'
                                     : 'View Submission Receipt'
-                                  : 'Submit Application to Partner Lender'}
+                                  : 'Submit Assessment to Lender'}
                               </span>
                             </button>
+
+                            {isMobileFrame && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab('privacy')}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8DDD2] bg-white px-4 py-3 text-xs font-semibold text-[#1B4D3E]"
+                              >
+                                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Manage Consent</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
-
-                      <div className="rounded-b-xl border-t border-slate-200 bg-slate-50/70 px-5 py-3 text-[11px] leading-relaxed text-slate-500 sm:px-6">
-                        Synthetic Data · Signals deterministically seeded for{' '}
-                        <span className="font-mono text-slate-700">{account.aaHandle}</span> and
-                        scored via 100% deterministic TypeScript.
-                      </div>
                     </motion.div>
                   ) : activeTab === 'signals' ? (
-                    /* TAB 2: CASH-FLOW & SIGNALS (Strictly Deterministic, Zero AI Advice) */
+                    /* TAB 2: MONEY & HABITS */
                     <motion.div
                       key="borrower-tab-signals"
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                      className="space-y-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
+                      className="space-y-6 rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7"
                     >
                       <div>
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h2 className="text-base font-bold tracking-tight text-slate-900">
-                            Fetched Bank &amp; UPI Signals (Read-Only)
+                          <h2 className="font-display text-xl font-semibold text-[#14221B]">
+                            Your Monthly Habits at a Glance
                           </h2>
-                          <span className="text-xs font-medium text-teal-800">
+                          <span className="text-xs font-medium text-[#1B4D3E]">
                             {account.aaSourceLabel}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-600">
-                          Synthetic Data deterministically seeded for{' '}
-                          <span className="font-mono font-medium text-slate-800">
-                            {account.aaHandle}
-                          </span>{' '}
-                          — computed in memory from your 5 core bank &amp; UPI signals.
+                        <p className="mt-1 text-xs text-[#5A6B61]">
+                          These 5 summary points are computed in memory from your temporary snapshot.
                         </p>
 
                         <dl
@@ -1307,98 +1620,83 @@ export function BorrowerPortal({
                             isMobileFrame ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
                           }`}
                         >
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                            <dt className="text-[11px] text-slate-500">Unique UPI payers</dt>
-                            <dd className="mt-1 font-mono text-sm font-bold text-slate-900 tabular-nums">
-                              {assessment.effectiveSignals.uniqueUpiPayersPerMonth}/mo
+                          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
+                            <dt className="text-[11px] text-[#5A6B61]">Customers paying via UPI</dt>
+                            <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
+                              {assessment.effectiveSignals.uniqueUpiPayersPerMonth} / mo
                             </dd>
                           </div>
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                            <dt className="text-[11px] text-slate-500">NACH bounces (6m)</dt>
+                          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
+                            <dt className="text-[11px] text-[#5A6B61]">Missed auto-debits (6m)</dt>
                             <dd
                               className={`mt-1 font-mono text-sm font-bold tabular-nums ${
                                 assessment.effectiveSignals.nachBounces6m > 2
-                                  ? 'text-red-700'
+                                  ? 'text-[#A93B2F]'
                                   : assessment.effectiveSignals.nachBounces6m > 0
-                                    ? 'text-amber-700'
-                                    : 'text-emerald-700'
+                                    ? 'text-[#B96B2B]'
+                                    : 'text-[#1B4D3E]'
                               }`}
                             >
-                              {assessment.effectiveSignals.nachBounces6m} bounces
+                              {assessment.effectiveSignals.nachBounces6m} missed
                             </dd>
                           </div>
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                            <dt className="text-[11px] text-slate-500">Cash-flow stability (CV)</dt>
-                            <dd className="mt-1 font-mono text-sm font-bold text-slate-900 tabular-nums">
-                              {assessment.effectiveSignals.inflowOutflowCv.toFixed(2)}
+                          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
+                            <dt className="text-[11px] text-[#5A6B61]">Month-to-month swing</dt>
+                            <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
+                              {assessment.effectiveSignals.inflowOutflowCv <= 0.2
+                                ? 'Steady'
+                                : assessment.effectiveSignals.inflowOutflowCv <= 0.34
+                                  ? 'Moderate'
+                                  : 'Variable'}{' '}
+                              ({assessment.effectiveSignals.inflowOutflowCv.toFixed(2)})
                             </dd>
                           </div>
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                            <dt className="text-[11px] text-slate-500">Liquidity cushion</dt>
-                            <dd className="mt-1 font-mono text-sm font-bold text-slate-900 tabular-nums">
+                          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
+                            <dt className="text-[11px] text-[#5A6B61]">Account balance cushion</dt>
+                            <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
                               {Math.round(assessment.effectiveSignals.minToAvgBalanceRatio * 100)}%
                               min/avg
                             </dd>
                           </div>
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                            <dt className="text-[11px] text-slate-500">Cash deposit regularity</dt>
-                            <dd className="mt-1 font-mono text-sm font-bold text-slate-900 tabular-nums">
+                          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
+                            <dt className="text-[11px] text-[#5A6B61]">Cash deposit regularity</dt>
+                            <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
                               {assessment.effectiveSignals.cashDepositRegularity}/100
                             </dd>
                           </div>
-                          <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                            <dt className="text-[11px] text-slate-500">Buffer after repayment</dt>
-                            <dd className="mt-1 font-mono text-sm font-bold text-emerald-700 tabular-nums">
+                          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
+                            <dt className="text-[11px] text-[#5A6B61]">Left after repayment</dt>
+                            <dd className="mt-1 font-mono text-sm font-bold text-[#1B4D3E] tabular-nums">
                               {formatINR(assessment.remainingMonthlyBuffer)}/mo
                             </dd>
                           </div>
                         </dl>
                       </div>
 
-                      <div className="border-t border-slate-100 pt-5">
-                        <CashFlowChart assessment={assessment} />
+                      <div className="border-t border-[#EFEAE0] pt-5">
+                        <CashFlowChart assessment={assessment} simplified={true} />
                       </div>
 
-                      <div className="border-t border-slate-100 pt-5">
-                        <h3 className="text-sm font-semibold text-slate-900">
-                          Repayment comfort &amp; deterministic next-step checklist
-                        </h3>
-                        {assessment.recommendedLoanAmount > 0 && (
-                          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                            Estimated monthly repayment of{' '}
-                            <strong className="font-mono font-semibold text-slate-900 tabular-nums">
-                              {formatINR(assessment.estimatedMonthlyRepayment)}
-                            </strong>{' '}
-                            leaves{' '}
-                            <strong className="font-mono font-semibold text-emerald-700 tabular-nums">
-                              {formatINR(assessment.remainingMonthlyBuffer)}/mo
-                            </strong>{' '}
-                            from your {formatINR(Math.max(0, assessment.monthlyNetSurplus))}{' '}
-                            verified surplus. {assessment.repaymentRationale}
-                            {assessment.recommendedLoanAmount < requestedLoan &&
-                              !assessment.starterTrancheLadder.isActive && (
-                                <>
-                                  {' '}
-                                  Exposure was right-sized to stay safely inside the{' '}
-                                  {assessment.maxRepaymentRatioPercent}% Safe Repayment Capacity
-                                  ceiling.
-                                </>
-                              )}
-                          </p>
-                        )}
+                      <div className="border-t border-[#EFEAE0] pt-5">
+                        <div className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-[#1B4D3E]" aria-hidden="true" />
+                          <h3 className="text-sm font-semibold text-[#14221B]">
+                            Helpful Ways to Strengthen Future Offers
+                          </h3>
+                        </div>
 
-                        <ul className="mt-3 divide-y divide-slate-100">
+                        <ul className="mt-3 divide-y divide-[#EFEAE0]">
                           {assessment.borrowerImprovementSteps.map((item) => (
-                            <li key={item.title} className="py-2.5 first:pt-0 last:pb-0">
+                            <li key={item.title} className="py-3 first:pt-0 last:pb-0">
                               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                <span className="text-xs font-semibold text-slate-900">
+                                <span className="text-xs font-semibold text-[#14221B]">
                                   {item.title}
                                 </span>
-                                <span className="font-mono text-[11px] font-medium text-teal-700">
+                                <span className="font-mono text-[11px] font-medium text-[#1B4D3E]">
                                   {item.targetMetric}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
+                              <p className="mt-1 text-xs leading-relaxed text-[#43554B]">
                                 {item.detail}
                               </p>
                             </li>
@@ -1407,89 +1705,88 @@ export function BorrowerPortal({
                       </div>
                     </motion.div>
                   ) : (
-                    /* TAB 3: CONSENT & PRIVACY (Live Countdown, Edit Amount, Revoke Consent) */
+                    /* TAB 3: CONSENT & PRIVACY */
                     <motion.div
                       key="borrower-tab-privacy"
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -8 }}
                       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                      className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
+                      className="space-y-5 rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <h2 className="text-base font-bold tracking-tight text-slate-900">
-                            Active RBI Account Aggregator Consent
+                          <h2 className="font-display text-xl font-semibold tracking-tight text-[#14221B]">
+                            Manage Your Consent &amp; Privacy
                           </h2>
-                          <p className="mt-1 text-xs text-slate-600">
-                            Control your revocable 10-minute read-only session and data privacy
-                            preferences.
+                          <p className="mt-1 text-xs text-[#5A6B61]">
+                            You control your temporary 10-minute read-only sharing session.
                           </p>
                         </div>
 
-                        <div className="rounded-lg border border-teal-200 bg-teal-50/70 px-3.5 py-2 text-right">
-                          <p className="text-[10px] font-semibold text-teal-800">
+                        <div className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC] px-4 py-2 text-right">
+                          <p className="text-[10px] font-semibold text-[#1B4D3E]">
                             Session Expires In
                           </p>
-                          <p className="font-mono text-lg font-bold text-teal-950 tabular-nums">
+                          <p className="font-mono text-lg font-bold text-[#14221B] tabular-nums">
                             {formatCountdown(remainingConsentSeconds)}
                           </p>
                         </div>
                       </div>
 
                       <div
-                        className="flex items-start gap-2.5 rounded-lg border border-teal-200 bg-teal-50/50 p-3.5"
+                        className="flex items-start gap-3 rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/50 p-4"
                         role="note"
                       >
                         <ShieldCheck
-                          className="mt-0.5 h-4 w-4 shrink-0 text-teal-800"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4D3E]"
                           aria-hidden="true"
                         />
                         <div className="space-y-0.5">
-                          <p className="text-xs font-semibold text-teal-950">
-                            Privacy &amp; Zero-Retention Guarantee Active
+                          <p className="text-xs font-semibold text-[#14221B]">
+                            Zero Raw Retention Active
                           </p>
-                          <p className="text-xs leading-relaxed text-teal-900">
-                            Raw bank statement lines were discarded immediately after computing the
-                            5 derived signals in memory. Revoking consent clears your session and
-                            withdraws your request from the partner queue.
+                          <p className="text-xs leading-relaxed text-[#2A3B32]">
+                            Raw bank lines were discarded right after summarizing your 5 habits.
+                            Revoking consent ends this session immediately and withdraws any pending
+                            request from the lender queue.
                           </p>
                         </div>
                       </div>
 
-                      <dl className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-slate-50/60 px-4 text-xs">
-                        <div className="flex items-center justify-between gap-2 py-2.5">
-                          <dt className="text-slate-500">Account Aggregator Handle</dt>
-                          <dd className="font-mono font-semibold text-teal-800">
+                      <dl className="divide-y divide-[#EFEAE0] rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] px-4 text-xs">
+                        <div className="flex items-center justify-between gap-2 py-3">
+                          <dt className="text-[#5A6B61]">Account Aggregator Handle</dt>
+                          <dd className="font-mono font-semibold text-[#1B4D3E]">
                             {account.aaHandle}
                           </dd>
                         </div>
-                        <div className="flex items-center justify-between gap-2 py-2.5">
-                          <dt className="text-slate-500">Linked FIP Account</dt>
-                          <dd className="font-mono font-semibold text-slate-900">
+                        <div className="flex items-center justify-between gap-2 py-3">
+                          <dt className="text-[#5A6B61]">Linked Account</dt>
+                          <dd className="font-mono font-semibold text-[#14221B]">
                             {account.accountMask}
                           </dd>
                         </div>
-                        <div className="flex items-center justify-between gap-2 py-2.5">
-                          <dt className="text-slate-500">Data Retention Mode</dt>
-                          <dd className="font-semibold text-emerald-700">
-                            Zero Raw Retention (In-Memory Ratios Only)
+                        <div className="flex items-center justify-between gap-2 py-3">
+                          <dt className="text-[#5A6B61]">Data Retention</dt>
+                          <dd className="font-semibold text-[#1B4D3E]">
+                            Zero Raw Storage (Summary Only)
                           </dd>
                         </div>
-                        <div className="flex items-center justify-between gap-2 py-2.5">
-                          <dt className="text-slate-500">Partner Lender Sync</dt>
-                          <dd className="font-semibold text-slate-900">
+                        <div className="flex items-center justify-between gap-2 py-3">
+                          <dt className="text-[#5A6B61]">Partner Lender Sync</dt>
+                          <dd className="font-semibold text-[#14221B]">
                             {submittedApplication
                               ? `Submitted · Ref ${submittedApplication.referenceCode}`
-                              : 'Local preview only (not yet submitted)'}
+                              : 'Private preview only (not submitted)'}
                           </dd>
                         </div>
                       </dl>
 
                       {/* Update Requested Loan Amount Inline */}
-                      <div className="border-t border-slate-100 pt-4">
-                        <h3 className="text-xs font-semibold text-slate-900">
-                          Adjust Requested Loan Amount or Rhythm
+                      <div className="border-t border-[#EFEAE0] pt-4">
+                        <h3 className="text-xs font-semibold text-[#14221B]">
+                          Quickly Adjust Loan Request Amount
                         </h3>
                         <div className="mt-2.5 flex flex-wrap items-center gap-2">
                           {QUICK_LOAN_AMOUNTS.map((amount) => {
@@ -1499,10 +1796,10 @@ export function BorrowerPortal({
                                 key={amount}
                                 type="button"
                                 onClick={() => onRequestedLoanChange(amount)}
-                                className={`rounded-md border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
+                                className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
                                   active
-                                    ? 'border-teal-700 bg-teal-50 text-teal-900'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                                    ? 'border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E]'
+                                    : 'border-[#E6DFD1] bg-white text-[#43554B] hover:border-[#C8DDD2]'
                                 }`}
                               >
                                 {formatCompactINR(amount)}
@@ -1512,21 +1809,21 @@ export function BorrowerPortal({
                           <button
                             type="button"
                             onClick={() => onStepChange('request')}
-                            className="ml-auto text-xs font-semibold text-teal-800 hover:text-teal-900"
+                            className="ml-auto text-xs font-semibold text-[#1B4D3E] hover:text-[#14221B]"
                           >
-                            Edit full request →
+                            Edit full loan request →
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                        <p className="text-xs text-slate-500">
-                          Need to stop sharing immediately? Revoke access at any time.
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6DFD1] pt-4">
+                        <p className="text-xs text-[#5A6B61]">
+                          Need to stop sharing immediately? Revoke access anytime.
                         </p>
                         <button
                           type="button"
                           onClick={onRevokeConsent}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-800 transition-all duration-150 hover:bg-red-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2B5AF] bg-[#FDF1EF] px-4 py-2.5 text-xs font-semibold text-[#A93B2F] transition-all duration-150 hover:bg-[#F9E2DE] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A93B2F]"
                         >
                           <ShieldOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>Revoke Consent</span>

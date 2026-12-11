@@ -1,5 +1,14 @@
-import { ChevronRight } from 'lucide-react';
-import { motion } from 'motion/react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  ShieldAlert,
+  Sparkles,
+  Store,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   CreditAssessment,
   LenderQueueFilter,
@@ -7,7 +16,7 @@ import {
   ReadinessTier,
   UnderwriterStatus,
 } from '../types/credit';
-import { formatCompactINR } from '../utils/format';
+import { formatINR } from '../utils/format';
 
 export interface EvaluatedApplication {
   application: LoanApplication;
@@ -22,36 +31,6 @@ interface ApplicantQueueProps {
   onSelectApplication: (id: string) => void;
 }
 
-const FILTER_TABS: LenderQueueFilter[] = [
-  'All',
-  'Strong',
-  'Moderate',
-  'Watchlist',
-  'Cash-Heavy',
-];
-
-const TIER_TEXT_COLOR: Record<ReadinessTier, string> = {
-  Strong: 'text-emerald-700',
-  Moderate: 'text-teal-700',
-  Watchlist: 'text-amber-700',
-};
-
-const STATUS_STYLE: Record<UnderwriterStatus, string> = {
-  'Pending Review': 'text-slate-600',
-  'Approved Terms': 'text-emerald-700 font-semibold',
-  'Starter Tranche Offered': 'text-teal-800 font-semibold',
-  'Watchlist Hold': 'text-amber-800 font-semibold',
-};
-
-function matchesFilter(
-  item: EvaluatedApplication,
-  filter: LenderQueueFilter
-): boolean {
-  if (filter === 'All') return true;
-  if (filter === 'Cash-Heavy') return item.assessment.isCashHeavyProfile;
-  return item.assessment.readinessTier === filter;
-}
-
 export function ApplicantQueue({
   items,
   activeFilter,
@@ -59,56 +38,124 @@ export function ApplicantQueue({
   onFilterChange,
   onSelectApplication,
 }: ApplicantQueueProps) {
-  const filteredItems = items.filter((item) => matchesFilter(item, activeFilter));
+  const { t } = useTranslation();
+
+  const filterOptions: { id: LenderQueueFilter; label: string }[] = [
+    { id: 'All', label: t('lender.filterAll') },
+    { id: 'Strong', label: t('lender.filterLower') },
+    { id: 'Moderate', label: t('lender.filterModerate') },
+    { id: 'Watchlist', label: t('lender.filterAttention') },
+    { id: 'Cash-Heavy', label: t('lender.filterCashHeavy') },
+  ];
+
+  const translateStatus = (status: UnderwriterStatus): string => {
+    switch (status) {
+      case 'Approved Terms':
+        return t('common.statusApproved');
+      case 'Starter Tranche Offered':
+        return t('common.statusStarter');
+      case 'Watchlist Hold':
+        return t('common.statusWatchlist');
+      default:
+        return t('common.statusPending');
+    }
+  };
+
+  const counts: Record<LenderQueueFilter, number> = {
+    All: items.length,
+    Strong: items.filter((i) => i.assessment.readinessTier === 'Strong').length,
+    Moderate: items.filter((i) => i.assessment.readinessTier === 'Moderate').length,
+    Watchlist: items.filter((i) => i.assessment.readinessTier === 'Watchlist').length,
+    'Cash-Heavy': items.filter((i) => i.assessment.isCashHeavyProfile).length,
+  };
+
+  const filteredItems = items.filter(({ assessment }) => {
+    if (activeFilter === 'All') return true;
+    if (activeFilter === 'Cash-Heavy') return assessment.isCashHeavyProfile;
+    return assessment.readinessTier === activeFilter;
+  });
+
+  const getStatusBadge = (status: UnderwriterStatus) => {
+    switch (status) {
+      case 'Approved Terms':
+        return 'border-[#C8DDD2] bg-[#E7F0EC] text-[#1B4D3E]';
+      case 'Starter Tranche Offered':
+        return 'border-[#C8DDD2] bg-[#F1F6F3] text-[#256350]';
+      case 'Watchlist Hold':
+        return 'border-[#E6B8AF] bg-[#FDF1EF] text-[#A93B2F]';
+      default:
+        return 'border-[#E6DFD1] bg-[#F4EFE6] text-[#43554B]';
+    }
+  };
+
+  const getRiskBadge = (tier: ReadinessTier, knockOutTriggered: boolean) => {
+    if (knockOutTriggered || tier === 'Watchlist') {
+      return {
+        label: knockOutTriggered ? t('lender.riskAttentionAlertBadge') : t('lender.riskAttentionBadge'),
+        className: 'border-[#E6B8AF] bg-[#FDF1EF] text-[#A93B2F]',
+        Icon: ShieldAlert,
+      };
+    }
+    if (tier === 'Strong') {
+      return {
+        label: t('lender.riskLowerBadge'),
+        className: 'border-[#C8DDD2] bg-[#E7F0EC] text-[#1B4D3E]',
+        Icon: CheckCircle2,
+      };
+    }
+    return {
+      label: t('lender.riskModerateBadge'),
+      className: 'border-[#E2D4BC] bg-[#FBF2E6] text-[#8A4F1D]',
+      Icon: AlertTriangle,
+    };
+  };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
-      <div className="p-4 sm:p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 sm:text-base">
-              Incoming Underwriting Queue
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Synthetic MSME applications + live consented submissions from Borrower Portal
-            </p>
-          </div>
-          <span className="font-mono text-xs text-slate-500 tabular-nums">
-            Showing {filteredItems.length} of {items.length}
-          </span>
+    <section
+      aria-labelledby="applications-list-heading"
+      className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 shadow-[0_14px_40px_-28px_rgba(20,34,27,0.18)] sm:p-7"
+    >
+      <div className="flex flex-col gap-4 border-b border-[#EFEAE0] pb-5 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2
+            id="applications-list-heading"
+            className="font-display text-xl font-semibold text-[#14221B] sm:text-2xl"
+          >
+            {t('lender.queueTitle')}
+          </h2>
+          <p className="mt-1 text-sm text-[#5A6B61]">
+            {t('lender.queueSub')}
+          </p>
         </div>
 
-        {/* Interactive Filter Tabs: All, Strong, Moderate, Watchlist, Cash-Heavy */}
+        {/* Filter Pills */}
         <div
-          className={`mt-4 flex gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 ${
-            isMobileFrame ? '' : 'sm:inline-flex'
-          }`}
+          className="flex flex-wrap gap-2"
           role="tablist"
-          aria-label="Filter underwriting queue"
+          aria-label={t('lender.queueTitle')}
         >
-          {FILTER_TABS.map((filter) => {
-            const active = activeFilter === filter;
-            const count = items.filter((item) => matchesFilter(item, filter)).length;
+          {filterOptions.map((tab) => {
+            const isActive = activeFilter === tab.id;
             return (
               <button
-                key={filter}
+                key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={active}
-                onClick={() => onFilterChange(filter)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
-                  active
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                aria-selected={isActive}
+                onClick={() => onFilterChange(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
+                  isActive
+                    ? 'border-[#1B4D3E] bg-[#1B4D3E] text-[#FAF8F4]'
+                    : 'border-[#E6DFD1] bg-[#FAF8F4] text-[#43554B] hover:border-[#1B4D3E]/40 hover:text-[#14221B]'
                 }`}
               >
-                <span>{filter}</span>
+                <span>{tab.label}</span>
                 <span
-                  className={`font-mono text-[11px] tabular-nums ${
-                    active ? 'text-teal-700' : 'text-slate-400'
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-[#EFEAE0] text-[#43554B]'
                   }`}
                 >
-                  {count}
+                  {counts[tab.id]}
                 </span>
               </button>
             );
@@ -116,150 +163,136 @@ export function ApplicantQueue({
         </div>
       </div>
 
-      {/* Applicant List */}
-      <div className="divide-y divide-slate-100 border-t border-slate-200">
+      {/* Applications List */}
+      <div className="mt-5 space-y-3.5">
         {filteredItems.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="text-xs font-medium text-slate-700">
-              No applications match the &ldquo;{activeFilter}&rdquo; filter.
+          <div className="rounded-2xl border border-dashed border-[#D8D0C1] bg-[#FAF8F4] px-6 py-10 text-center">
+            <p className="text-sm font-semibold text-[#14221B]">
+              {t('lender.noMatches')}
             </p>
             <button
               type="button"
               onClick={() => onFilterChange('All')}
-              className="mt-2 text-xs font-semibold text-teal-700 hover:text-teal-800"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#D8D0C1] bg-white px-4 py-1.5 text-xs font-semibold text-[#1B4D3E] hover:border-[#1B4D3E]"
             >
-              Reset filter to All
+              {t('lender.showAll')}
             </button>
           </div>
         ) : (
           filteredItems.map(({ application, assessment }) => {
+            const risk = getRiskBadge(assessment.readinessTier, assessment.knockOutTriggered);
+            const RiskIcon = risk.Icon;
             const isLiveSubmission = application.source === 'borrower-consent';
 
             return (
-              <motion.button
+              <article
                 key={application.id}
-                type="button"
-                onClick={() => onSelectApplication(application.id)}
-                whileHover={{ x: 2 }}
-                transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                className={`group flex w-full text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 ${
-                  isMobileFrame
-                    ? 'items-start justify-between gap-3 p-4 hover:bg-slate-50/90'
-                    : 'flex-col justify-between gap-3 px-5 py-4 hover:bg-slate-50/90 sm:flex-row sm:items-center'
-                }`}
+                className="group rounded-2xl border border-[#E6DFD1] bg-white p-4 transition-all hover:border-[#1B4D3E]/45 hover:shadow-[0_10px_28px_-20px_rgba(20,34,27,0.22)] sm:p-5"
               >
-                {/* Left: Identity & Origin */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                    <span className="font-mono font-semibold text-slate-700 tabular-nums">
-                      {application.referenceCode}
-                    </span>
-                    <span aria-hidden="true" className="text-slate-300">
-                      ·
-                    </span>
-                    <span
-                      className={
-                        isLiveSubmission
-                          ? 'font-semibold text-teal-800'
-                          : 'font-medium text-slate-500'
-                      }
+                <div
+                  className={`flex gap-4 ${
+                    isMobileFrame
+                      ? 'flex-col'
+                      : 'flex-col lg:flex-row lg:items-center lg:justify-between'
+                  }`}
+                >
+                  {/* Applicant Identity */}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#E7F0EC] text-[#1B4D3E]">
+                        <Store className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-base font-bold text-[#14221B]">
+                            {application.businessName}
+                          </h3>
+                          {isLiveSubmission && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#C8DDD2] bg-[#E7F0EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4D3E]">
+                              <Sparkles className="h-3 w-3" aria-hidden="true" />
+                              {t('lender.liveSubmission')}
+                            </span>
+                          )}
+                          {assessment.isCashHeavyProfile && (
+                            <span className="inline-flex items-center rounded-full border border-[#E2D4BC] bg-[#FBF2E6] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4F1D]">
+                              {t('lender.cashHeavyShop')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5A6B61]">
+                          <span>{application.businessType}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3 w-3 text-[#7A8B81]" aria-hidden="true" />
+                            {application.location}
+                          </span>
+                          <span className="font-mono text-[11px] text-[#7A8B81]">
+                            {application.referenceCode}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Risk & Application Status Row */}
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${risk.className}`}
+                      >
+                        <RiskIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{risk.label}</span>
+                        <span className="font-mono text-[11px] opacity-85">
+                          ({assessment.stabilityScore}/100)
+                        </span>
+                      </span>
+
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${getStatusBadge(
+                          application.reviewStatus
+                        )}`}
+                      >
+                        <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>{translateStatus(application.reviewStatus)}</span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Financial Snapshot + Prominent Action */}
+                  <div
+                    className={`flex flex-wrap items-center gap-4 border-[#EFEAE0] ${
+                      isMobileFrame
+                        ? 'justify-between border-t pt-3.5'
+                        : 'border-t pt-3.5 lg:border-t-0 lg:pt-0 lg:pl-4'
+                    }`}
+                  >
+                    <div className="grid grid-cols-2 gap-4 sm:gap-6">
+                      <div>
+                        <p className="text-xs font-medium text-[#5A6B61]">{t('lender.requestedLoan')}</p>
+                        <p className="mt-0.5 font-mono text-base font-bold text-[#14221B]">
+                          {formatINR(application.requestedLoan)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-[#5A6B61]">{t('lender.estSafeLimit')}</p>
+                        <p className="mt-0.5 font-mono text-base font-bold text-[#1B4D3E]">
+                          {formatINR(assessment.recommendedLoanAmount)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectApplication(application.id)}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1B4D3E] px-5 py-2.5 text-sm font-semibold text-[#FAF8F4] shadow-xs transition-all hover:bg-[#143B2F] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
                     >
-                      {isLiveSubmission ? 'Live Borrower Submission' : 'Synthetic Sample'}
-                    </span>
-                    {assessment.isCashHeavyProfile && (
-                      <>
-                        <span aria-hidden="true" className="text-slate-300">
-                          ·
-                        </span>
-                        <span className="font-semibold text-teal-700">
-                          Cash-Heavy · Outflow-Verified
-                        </span>
-                      </>
-                    )}
+                      <span>{t('lender.viewDetails')}</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
-
-                  <p className="mt-1 truncate text-sm font-bold text-slate-900 group-hover:text-teal-900">
-                    {application.businessName}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-slate-500">
-                    {application.aaHandle ? `${application.aaHandle} · ` : ''}
-                    {application.businessType} · {application.location} ·{' '}
-                    {application.consentGrantedAt}
-                  </p>
-
-                  {isMobileFrame && (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
-                      <span className="font-mono font-medium text-slate-800 tabular-nums">
-                        Req {formatCompactINR(application.requestedLoan)}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-300">
-                        ·
-                      </span>
-                      <span className="font-mono font-semibold text-emerald-700 tabular-nums">
-                        Rec {formatCompactINR(assessment.recommendedLoanAmount)}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-300">
-                        ·
-                      </span>
-                      <span className={STATUS_STYLE[application.reviewStatus]}>
-                        {application.reviewStatus}
-                      </span>
-                    </div>
-                  )}
                 </div>
-
-                {/* Desktop Columns: Requested / Recommended / Decision Status */}
-                {!isMobileFrame && (
-                  <div className="flex shrink-0 flex-wrap items-center gap-6 text-right">
-                    <div className="min-w-[96px]">
-                      <p className="text-[11px] text-slate-500">Requested / Rec</p>
-                      <p className="mt-0.5 font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                        {formatCompactINR(application.requestedLoan)}{' '}
-                        <span className="text-slate-400">/</span>{' '}
-                        <span
-                          className={
-                            assessment.knockOutTriggered ? 'text-red-700' : 'text-emerald-700'
-                          }
-                        >
-                          {formatCompactINR(assessment.recommendedLoanAmount)}
-                        </span>
-                      </p>
-                    </div>
-
-                    <div className="min-w-[132px]">
-                      <p className="text-[11px] text-slate-500">Underwriter Decision</p>
-                      <p className={`mt-0.5 text-xs ${STATUS_STYLE[application.reviewStatus]}`}>
-                        {application.reviewStatus}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Right: Deterministic Score & Open Arrow */}
-                <div className="flex shrink-0 items-center gap-3">
-                  <div className="text-right">
-                    <div className="flex items-baseline justify-end gap-0.5">
-                      <span className="font-mono text-lg font-bold text-slate-900 tabular-nums">
-                        {assessment.stabilityScore}
-                      </span>
-                      <span className="font-mono text-[10px] text-slate-400">/100</span>
-                    </div>
-                    <p
-                      className={`text-[11px] font-semibold ${TIER_TEXT_COLOR[assessment.readinessTier]}`}
-                    >
-                      {assessment.readinessTier}
-                    </p>
-                  </div>
-                  <ChevronRight
-                    className="h-4 w-4 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-teal-700"
-                    aria-hidden="true"
-                  />
-                </div>
-              </motion.button>
+              </article>
             );
           })
         )}
       </div>
-    </div>
+    </section>
   );
 }

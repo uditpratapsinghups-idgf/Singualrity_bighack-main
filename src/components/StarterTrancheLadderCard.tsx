@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { StarterTrancheLadder } from '../types/credit';
 import { formatINR } from '../utils/format';
 
@@ -13,25 +14,26 @@ export function StarterTrancheLadderCard({
   recommendedLoanAmount,
   isMobileFrame,
 }: StarterTrancheLadderCardProps) {
+  const { t } = useTranslation();
   if (!ladder.isActive) return null;
 
   return (
     <section
       aria-labelledby="starter-tranche-heading"
-      className="rounded-lg border border-teal-200 bg-teal-50/50 p-4"
+      className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/55 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="starter-tranche-heading" className="text-xs font-bold text-teal-950">
-          Starter Tranche Trust Ladder ({ladder.programModel})
+        <h3 id="starter-tranche-heading" className="text-sm font-bold text-[#14221B]">
+          {t('charts.ladderTitle', { model: ladder.programModel })}
         </h3>
-        <span className="font-mono text-[11px] font-semibold text-teal-800">
+        <span className="font-mono text-xs font-semibold text-[#1B4D3E]">
           ₹15,000 → ₹25,000 → ₹50,000
         </span>
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-teal-900">{ladder.reason}</p>
+      <p className="mt-1 text-xs leading-relaxed text-[#2A3B32]">{ladder.reason}</p>
 
       <div
-        className={`mt-3 grid gap-2.5 ${
+        className={`mt-3.5 grid gap-3 ${
           isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3'
         }`}
       >
@@ -40,43 +42,43 @@ export function StarterTrancheLadderCard({
           return (
             <div
               key={tranche.trancheNumber}
-              className={`relative rounded-lg border p-3 ${
+              className={`relative rounded-xl border p-3.5 ${
                 isCurrent
-                  ? 'border-teal-700 bg-white'
-                  : 'border-teal-200/80 bg-white/70'
+                  ? 'border-[#1B4D3E] bg-[#FFFDF9]'
+                  : 'border-[#C8DDD2] bg-[#FFFDF9]/75'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] font-semibold text-slate-600">
+                <span className="text-xs font-semibold text-[#43554B]">
                   {tranche.label}
                 </span>
                 <span
                   className={`font-mono text-[10px] font-semibold ${
-                    isCurrent ? 'text-teal-700' : 'text-slate-500'
+                    isCurrent ? 'text-[#1B4D3E]' : 'text-[#6B7C72]'
                   }`}
                 >
                   {tranche.status}
                 </span>
               </div>
 
-              <div className="mt-1 flex items-baseline justify-between gap-1">
-                <span className="font-mono text-base font-bold text-slate-900 tabular-nums">
+              <div className="mt-1.5 flex items-baseline justify-between gap-1">
+                <span className="font-mono text-base font-bold text-[#14221B] tabular-nums">
                   {isCurrent
                     ? formatINR(Math.min(recommendedLoanAmount, tranche.amount))
                     : formatINR(tranche.amount)}
                 </span>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-[11px] text-[#5A6B61]">
                   {tranche.tenureLabel}
                 </span>
               </div>
 
-              <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
+              <p className="mt-1.5 text-[11px] leading-snug text-[#43554B]">
                 {tranche.unlockCriteria}
               </p>
 
               {!isMobileFrame && idx < ladder.tranches.length - 1 && (
                 <ArrowRight
-                  className="pointer-events-none absolute -right-2.5 top-1/2 hidden h-3.5 w-3.5 -translate-y-1/2 text-teal-700 sm:block"
+                  className="pointer-events-none absolute -right-2.5 top-1/2 hidden h-3.5 w-3.5 -translate-y-1/2 text-[#1B4D3E] sm:block"
                   aria-hidden="true"
                 />
               )}

@@ -1,6 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Briefcase, Lock, Zap } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  FileText,
+  KeyRound,
+  Lock,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   LenderQueueFilter,
   LenderStep,
@@ -8,7 +19,10 @@ import {
   StressTestScenario,
   UnderwriterStatus,
 } from '../types/credit';
-import { DEFAULT_STRESS_SCENARIO, evaluateMSMECredit } from '../utils/creditModel';
+import {
+  DEFAULT_STRESS_SCENARIO,
+  evaluateMSMECredit,
+} from '../utils/creditModel';
 import { ApplicantQueue, EvaluatedApplication } from './ApplicantQueue';
 import { LenderEvaluator } from './LenderEvaluator';
 
@@ -24,6 +38,8 @@ interface LenderPortalProps {
   onReviewStatusChange: (appId: string, status: UnderwriterStatus) => void;
 }
 
+const PRESET_PARTNER_IDS = ['PRAVAH-NBFC-04', 'KAVACH-MICRO-12'];
+
 export function LenderPortal({
   step,
   partnerId,
@@ -35,338 +51,317 @@ export function LenderPortal({
   onBackToQueue,
   onReviewStatusChange,
 }: LenderPortalProps) {
-  // Step 1 Login state
-  const [nbfcIdInput, setNbfcIdInput] = useState<string>(partnerId || '');
-  const [passcodeInput, setPasscodeInput] = useState<string>('');
-  const [loginError, setLoginError] = useState<string | null>(null);
-
-  // Step 2 Queue filter
+  const { t } = useTranslation();
+  const [partnerInput, setPartnerInput] = useState(partnerId || 'PRAVAH-NBFC-04');
+  const [accessPin, setAccessPin] = useState('482910');
+  const [loginError, setLoginError] = useState('');
   const [activeFilter, setActiveFilter] = useState<LenderQueueFilter>('All');
+  const [stressByAppId, setStressByAppId] = useState<Record<string, StressTestScenario>>({});
 
-  // Step 3 Workspace stress simulator
-  const [stressScenario, setStressScenario] = useState<StressTestScenario>({
-    ...DEFAULT_STRESS_SCENARIO,
-  });
-
-  // Baseline evaluation for every application in the queue
   const evaluatedItems: EvaluatedApplication[] = useMemo(
     () =>
-      applications.map((application) => ({
-        application,
-        assessment: evaluateMSMECredit(application.signals, application.requestedLoan),
+      applications.map((app) => ({
+        application: app,
+        assessment: evaluateMSMECredit(app.signals, app.requestedLoan),
       })),
     [applications]
   );
 
-  // KPI metrics for Queue Dashboard
-  const kpis = useMemo(() => {
-    let strongCount = 0;
-    let moderateCount = 0;
-    let watchlistCount = 0;
-    let pendingCount = 0;
-    let liveBorrowerCount = 0;
-
-    for (const item of evaluatedItems) {
-      if (item.assessment.readinessTier === 'Strong') strongCount += 1;
-      else if (item.assessment.readinessTier === 'Moderate') moderateCount += 1;
-      else watchlistCount += 1;
-
-      if (item.application.reviewStatus === 'Pending Review') pendingCount += 1;
-      if (item.application.source === 'borrower-consent') liveBorrowerCount += 1;
-    }
-
-    return {
-      total: evaluatedItems.length,
-      strongCount,
-      moderateCount,
-      watchlistCount,
-      pendingCount,
-      liveBorrowerCount,
-    };
-  }, [evaluatedItems]);
-
   const selectedItem =
     evaluatedItems.find((item) => item.application.id === selectedApplicationId) ??
-    evaluatedItems[0];
+    evaluatedItems[0] ??
+    null;
 
-  const activeAssessment = useMemo(() => {
+  const activeStressScenario = selectedItem
+    ? stressByAppId[selectedItem.application.id] ?? DEFAULT_STRESS_SCENARIO
+    : DEFAULT_STRESS_SCENARIO;
+
+  const stressedAssessment = useMemo(() => {
     if (!selectedItem) return null;
     return evaluateMSMECredit(
       selectedItem.application.signals,
       selectedItem.application.requestedLoan,
-      stressScenario
+      activeStressScenario
     );
-  }, [selectedItem, stressScenario]);
+  }, [selectedItem, activeStressScenario]);
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nbfcIdInput.trim() || passcodeInput.trim().length < 4) {
-      setLoginError('Enter a Partner NBFC ID and at least 4 characters for passcode.');
+    const cleaned = partnerInput.trim().toUpperCase();
+    if (cleaned.length < 4) {
+      setLoginError(t('lender.errPartnerId'));
       return;
     }
-    setLoginError(null);
-    onAuthenticated(nbfcIdInput.trim().toUpperCase());
+    if (accessPin.trim().length < 4) {
+      setLoginError(t('lender.errPasskey'));
+      return;
+    }
+    setLoginError('');
+    onAuthenticated(cleaned);
   };
 
-  const handleQuickDemoLogin = () => {
-    const demoId = 'NBFC-FIU-IN-4092';
-    setNbfcIdInput(demoId);
-    setPasscodeInput('884210');
-    setLoginError(null);
-    onAuthenticated(demoId);
-  };
+  // STEP 1: LENDER LOGIN
+  if (step === 'login') {
+    return (
+      <div className="mx-auto max-w-[960px] py-4 sm:py-8">
+        <div
+          className={`grid gap-6 rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-6 shadow-[0_18px_48px_-30px_rgba(20,34,27,0.22)] sm:p-8 ${
+            isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-12 md:gap-8'
+          }`}
+        >
+          {/* Left Intro Column */}
+          <div className={`space-y-4 ${isMobileFrame ? '' : 'md:col-span-5'}`}>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8DDD2] bg-[#E7F0EC] px-3 py-1 text-xs font-semibold text-[#1B4D3E]">
+              <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('lender.workspaceBadge')}
+            </span>
 
-  const handleSelectApplicant = (id: string) => {
-    setStressScenario({ ...DEFAULT_STRESS_SCENARIO });
-    onOpenApplication(id);
-  };
+            <h1 className="font-display text-2xl font-semibold leading-tight text-[#14221B] sm:text-3xl">
+              {t('lender.loginHeading')}
+            </h1>
+            <p className="text-sm leading-relaxed text-[#43554B]">
+              {t('lender.loginDesc')}
+            </p>
+
+            <div className="space-y-2.5 rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4] p-4 text-xs text-[#43554B]">
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4D3E]" aria-hidden="true" />
+                <span>{t('lender.loginBullet1')}</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4D3E]" aria-hidden="true" />
+                <span>{t('lender.loginBullet2')}</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4D3E]" aria-hidden="true" />
+                <span>{t('lender.loginBullet3')}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Form Column */}
+          <form
+            onSubmit={handleLoginSubmit}
+            className={`space-y-5 rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4]/70 p-5 sm:p-6 ${
+              isMobileFrame ? '' : 'md:col-span-7'
+            }`}
+          >
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[#14221B]">
+                {t('lender.signInTitle')}
+              </h2>
+              <p className="mt-1 text-xs text-[#5A6B61]">
+                {t('lender.signInSub')}
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="lender-partner-id"
+                className="block text-xs font-semibold text-[#14221B]"
+              >
+                {t('lender.partnerIdLabel')}
+              </label>
+              <input
+                id="lender-partner-id"
+                type="text"
+                value={partnerInput}
+                onChange={(e) => setPartnerInput(e.target.value)}
+                placeholder="e.g. PRAVAH-NBFC-04"
+                className="w-full rounded-xl border border-[#D8D0C1] bg-white px-3.5 py-2.5 font-mono text-sm font-medium text-[#14221B] placeholder:text-[#8E9B92] focus:border-[#1B4D3E] focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
+              />
+              <div className="flex flex-wrap gap-2 pt-1">
+                {PRESET_PARTNER_IDS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setPartnerInput(preset)}
+                    className={`rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                      partnerInput.trim().toUpperCase() === preset
+                        ? 'border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E]'
+                        : 'border-[#E6DFD1] bg-white text-[#5A6B61] hover:border-[#1B4D3E]/40'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="lender-passkey"
+                className="block text-xs font-semibold text-[#14221B]"
+              >
+                {t('lender.passkeyLabel')}
+              </label>
+              <div className="relative">
+                <KeyRound
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A8B81]"
+                  aria-hidden="true"
+                />
+                <input
+                  id="lender-passkey"
+                  type="password"
+                  value={accessPin}
+                  onChange={(e) => setAccessPin(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8D0C1] bg-white py-2.5 pl-10 pr-3.5 font-mono text-sm text-[#14221B] focus:border-[#1B4D3E] focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
+                />
+              </div>
+            </div>
+
+            {loginError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-[#E6B8AF] bg-[#FDF1EF] px-3.5 py-2 text-xs font-medium text-[#A93B2F]"
+              >
+                {loginError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1B4D3E] px-6 py-3 text-sm font-semibold text-[#FAF8F4] shadow-xs transition-all hover:bg-[#143B2F] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
+            >
+              <span>{t('lender.enterDashboard')}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // STEP 3: APPLICANT DETAILS WORKSPACE
+  if (step === 'workspace' && selectedItem && stressedAssessment) {
+    return (
+      <div className="mx-auto max-w-[1240px] space-y-5 py-2 sm:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onBackToQueue}
+            className="inline-flex items-center gap-2 rounded-full border border-[#D8D0C1] bg-white px-4 py-2 text-xs font-semibold text-[#14221B] transition-colors hover:border-[#1B4D3E]/40 hover:bg-[#E7F0EC]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 text-[#1B4D3E]" aria-hidden="true" />
+            <span>{t('common.backToApplications')}</span>
+          </button>
+
+          <span className="font-mono text-xs text-[#5A6B61]">
+            {t('lender.partnerLabel')}{' '}
+            <strong className="text-[#14221B]">{partnerId || 'PRAVAH-NBFC-04'}</strong>
+          </span>
+        </div>
+
+        <LenderEvaluator
+          application={selectedItem.application}
+          baselineAssessment={selectedItem.assessment}
+          activeAssessment={stressedAssessment}
+          stressScenario={activeStressScenario}
+          isMobileFrame={isMobileFrame}
+          onStressScenarioChange={(scenario) =>
+            setStressByAppId((prev) => ({
+              ...prev,
+              [selectedItem.application.id]: scenario,
+            }))
+          }
+          onReviewStatusChange={onReviewStatusChange}
+        />
+      </div>
+    );
+  }
+
+  // STEP 2: APPLICATIONS QUEUE & 4-CARD OVERVIEW
+  const totalCount = evaluatedItems.length;
+  const waitingCount = evaluatedItems.filter(
+    (item) => item.application.reviewStatus === 'Pending Review'
+  ).length;
+  const lowerRiskCount = evaluatedItems.filter(
+    (item) =>
+      item.assessment.readinessTier === 'Strong' && !item.assessment.knockOutTriggered
+  ).length;
+  const attentionCount = evaluatedItems.filter(
+    (item) =>
+      item.assessment.readinessTier === 'Watchlist' || item.assessment.knockOutTriggered
+  ).length;
 
   return (
-    <div className={isMobileFrame ? 'space-y-4' : 'mx-auto max-w-[1240px] space-y-6'}>
-      <AnimatePresence mode="wait">
-        {/* ===================================================================
-            STEP 1 — LENDER / FIU PARTNER LOGIN
-            =================================================================== */}
-        {step === 'login' && (
-          <motion.div
-            key="lender-step-login"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="mx-auto max-w-md py-2 sm:py-6"
-          >
-            <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900/8 text-slate-900">
-                  <Briefcase className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleQuickDemoLogin}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-xs font-semibold text-teal-900 transition-all duration-150 hover:border-teal-400 hover:bg-teal-50 active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-                >
-                  <Zap className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-                  <span>Quick Demo Login</span>
-                </button>
-              </div>
+    <div className="mx-auto max-w-[1240px] space-y-6 py-2 sm:py-4">
+      {/* Top Lender Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1B4D3E]">
+            {t('lender.overviewEyebrow', { partnerId: partnerId || 'PRAVAH-NBFC-04' })}
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-semibold text-[#14221B] sm:text-3xl">
+            {t('lender.deskTitle')}
+          </h1>
+        </div>
+        <p className="text-xs text-[#5A6B61]">
+          {t('lender.deskSub')}
+        </p>
+      </div>
 
-              <h1 className="mt-4 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                FIU / NBFC Partner Sign-In
-              </h1>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Authenticate to access the deterministic underwriting queue, live stress simulator,
-                and credit committee decision workspace.
-              </p>
-
-              <form onSubmit={handleLoginSubmit} className="mt-5 space-y-4">
-                <div>
-                  <label
-                    htmlFor="lender-partner-id"
-                    className="block text-xs font-semibold text-slate-700"
-                  >
-                    Partner NBFC / FIU ID
-                  </label>
-                  <input
-                    id="lender-partner-id"
-                    type="text"
-                    placeholder="NBFC-FIU-IN-4092"
-                    value={nbfcIdInput}
-                    onChange={(e) => {
-                      setNbfcIdInput(e.target.value);
-                      setLoginError(null);
-                    }}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="lender-passcode"
-                    className="block text-xs font-semibold text-slate-700"
-                  >
-                    Underwriter Passcode
-                  </label>
-                  <input
-                    id="lender-passcode"
-                    type="password"
-                    placeholder="••••••"
-                    value={passcodeInput}
-                    onChange={(e) => {
-                      setPasscodeInput(e.target.value);
-                      setLoginError(null);
-                    }}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm font-semibold text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
-                  />
-                </div>
-
-                {loginError && (
-                  <p className="text-xs font-medium text-red-700" role="alert">
-                    {loginError}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition-all duration-150 hover:bg-slate-800 active:scale-[0.99] sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2"
-                >
-                  <span>Sign In to Underwriting Desk</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </form>
-
-              <div className="mt-5 flex items-start gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
-                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-600" aria-hidden="true" />
-                <span>
-                  Simulated FIU institutional authentication · uses synthetic RBI Account Aggregator
-                  derived profiles.
-                </span>
-              </div>
+      {/* 4 Clean Overview Summary Cards */}
+      <section aria-label={t('lender.deskTitle')}>
+        <div
+          className={`grid gap-4 ${
+            isMobileFrame ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-4'
+          }`}
+        >
+          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 text-[#5A6B61]">
+              <span className="text-xs font-semibold">{t('lender.kpiTotal')}</span>
+              <FileText className="h-4 w-4 text-[#1B4D3E]" aria-hidden="true" />
             </div>
-          </motion.div>
-        )}
+            <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] sm:text-3xl">
+              {totalCount}
+            </p>
+            <p className="mt-1 text-xs text-[#5A6B61]">{t('lender.kpiTotalSub')}</p>
+          </div>
 
-        {/* ===================================================================
-            STEP 2 — UNDERWRITING QUEUE DASHBOARD (KPIs + Filter Tabs + Queue)
-            =================================================================== */}
-        {step === 'queue' && (
-          <motion.div
-            key="lender-step-queue"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-5"
-          >
-            {/* Header */}
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="font-mono text-[11px] font-medium text-slate-500">
-                  FIU Partner · {partnerId || 'NBFC-FIU-IN-4092'}
-                </p>
-                <h1
-                  className={
-                    isMobileFrame
-                      ? 'mt-0.5 text-base font-bold tracking-tight text-slate-900'
-                      : 'mt-0.5 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl'
-                  }
-                >
-                  Underwriting Queue Dashboard
-                </h1>
-                <p className="mt-0.5 text-xs text-slate-600">
-                  Select any applicant to inspect tamper-resistant bank/UPI signals, run downside
-                  stress tests, and record credit decisions.
-                </p>
-              </div>
+          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 text-[#5A6B61]">
+              <span className="text-xs font-semibold">{t('lender.kpiWaiting')}</span>
+              <Clock className="h-4 w-4 text-[#8A4F1D]" aria-hidden="true" />
             </div>
+            <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] sm:text-3xl">
+              {waitingCount}
+            </p>
+            <p className="mt-1 text-xs text-[#5A6B61]">{t('lender.kpiWaitingSub')}</p>
+          </div>
 
-            {/* Top 4 KPI Summary Cards */}
-            <div
-              className={`grid gap-3 ${
-                isMobileFrame ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-4'
-              }`}
-            >
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-xs font-medium text-slate-500">Total Applications</p>
-                <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
-                  {kpis.total}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  {kpis.liveBorrowerCount > 0
-                    ? `Includes ${kpis.liveBorrowerCount} live borrower submission`
-                    : 'Synthetic MSME sample queue'}
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-xs font-medium text-slate-500">Strong / Moderate</p>
-                <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-emerald-700 tabular-nums">
-                  {kpis.strongCount + kpis.moderateCount}
-                </p>
-                <p className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums">
-                  {kpis.strongCount} Strong · {kpis.moderateCount} Moderate
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-xs font-medium text-slate-500">Watchlist Tier</p>
-                <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-amber-700 tabular-nums">
-                  {kpis.watchlistCount}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Guardrail cap or knock-out review
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <p className="text-xs font-medium text-slate-500">Pending Decisions</p>
-                <p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-teal-800 tabular-nums">
-                  {kpis.pendingCount}
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Awaiting underwriter action
-                </p>
-              </div>
+          <div className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/55 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 text-[#1B4D3E]">
+              <span className="text-xs font-semibold">{t('lender.kpiLowerRisk')}</span>
+              <ShieldCheck className="h-4 w-4 text-[#1B4D3E]" aria-hidden="true" />
             </div>
+            <p className="mt-2 font-mono text-2xl font-bold text-[#1B4D3E] sm:text-3xl">
+              {lowerRiskCount}
+            </p>
+            <p className="mt-1 text-xs text-[#2A3B32]">{t('lender.kpiLowerRiskSub')}</p>
+          </div>
 
-            {/* Filterable Applicant Queue */}
-            <ApplicantQueue
-              items={evaluatedItems}
-              activeFilter={activeFilter}
-              isMobileFrame={isMobileFrame}
-              onFilterChange={setActiveFilter}
-              onSelectApplication={handleSelectApplicant}
-            />
-          </motion.div>
-        )}
-
-        {/* ===================================================================
-            STEP 3 — APPLICANT UNDERWRITING WORKSPACE
-            =================================================================== */}
-        {step === 'workspace' && selectedItem && activeAssessment && (
-          <motion.div
-            key={`lender-step-workspace-${selectedItem.application.id}`}
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-4"
-          >
-            {/* Workspace Breadcrumb & Back to Queue */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={onBackToQueue}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition-all duration-150 hover:border-slate-400 hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Back to Queue</span>
-              </button>
-
-              <p className="text-xs text-slate-500 truncate">
-                Underwriting Queue <span aria-hidden="true">/</span>{' '}
-                <span className="font-mono font-semibold text-slate-800">
-                  {selectedItem.application.referenceCode}
-                </span>{' '}
-                <span aria-hidden="true">·</span>{' '}
-                <span className="font-medium text-slate-700">
-                  {selectedItem.application.businessName}
-                </span>
-              </p>
+          <div className="rounded-2xl border border-[#E6B8AF] bg-[#FDF1EF]/65 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 text-[#A93B2F]">
+              <span className="text-xs font-semibold">{t('lender.kpiAttention')}</span>
+              <ShieldAlert className="h-4 w-4 text-[#A93B2F]" aria-hidden="true" />
             </div>
+            <p className="mt-2 font-mono text-2xl font-bold text-[#A93B2F] sm:text-3xl">
+              {attentionCount}
+            </p>
+            <p className="mt-1 text-xs text-[#7D2B22]">{t('lender.kpiAttentionSub')}</p>
+          </div>
+        </div>
+      </section>
 
-            <LenderEvaluator
-              application={selectedItem.application}
-              baselineAssessment={selectedItem.assessment}
-              activeAssessment={activeAssessment}
-              stressScenario={stressScenario}
-              isMobileFrame={isMobileFrame}
-              onStressScenarioChange={setStressScenario}
-              onReviewStatusChange={onReviewStatusChange}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Applications List */}
+      <ApplicantQueue
+        items={evaluatedItems}
+        activeFilter={activeFilter}
+        isMobileFrame={isMobileFrame}
+        onFilterChange={setActiveFilter}
+        onSelectApplication={onOpenApplication}
+      />
     </div>
   );
 }
