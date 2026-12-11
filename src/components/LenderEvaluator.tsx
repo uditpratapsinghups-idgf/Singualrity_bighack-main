@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
@@ -59,6 +59,8 @@ interface LenderEvaluatorProps {
   onStressScenarioChange: (
     scenario: StressTestScenario
   ) => void;
+  onReject: (appId: string) => Promise<void>;
+  onRejected: () => void;
   onReviewStatusChange: (
     appId: string,
     status: UnderwriterStatus
@@ -379,10 +381,35 @@ export function LenderEvaluator({
   stressScenario,
   isMobileFrame,
   onStressScenarioChange,
+  onReject,
+  onRejected,
   onReviewStatusChange,
 }: LenderEvaluatorProps) {
 
   // Language integration
+
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectFailed, setRejectFailed] = useState(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  async function rejectRequest() {
+    if (!window.confirm(t('lender.confirmReject'))) return;
+    setRejecting(true);
+    setRejectFailed(false);
+    try {
+      await onReject(application.id);
+      if (mounted.current) onRejected();
+    } catch {
+      if (mounted.current) {
+        setRejectFailed(true);
+        setRejecting(false);
+      }
+    }
+  }
 
   const { t, i18n } = useTranslation();
 
@@ -1062,31 +1089,16 @@ export function LenderEvaluator({
               </span>
             </button>
 
-            {/* Watchlist */}
-
             <button
               type="button"
-              onClick={() =>
-                onReviewStatusChange(
-                  application.id,
-                  'Watchlist Hold'
-                )
-              }
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A93B2F] ${application.reviewStatus === 'Watchlist Hold'
-                ? 'bg-[#A93B2F] text-white'
-                : 'border border-[#E6B8AF] bg-[#FDF1EF] text-[#A93B2F] hover:bg-[#A93B2F] hover:text-white'
-                }`}
+              onClick={rejectRequest}
+              disabled={rejecting}
+              className="inline-flex items-center gap-2 rounded-full border border-[#E6B8AF] bg-[#FDF1EF] px-4 py-2.5 text-xs font-semibold text-[#A93B2F] hover:bg-[#A93B2F] hover:text-white disabled:opacity-45"
             >
-
-              <AlertTriangle
-                className="h-4 w-4 shrink-0"
-                aria-hidden="true"
-              />
-
-              <span>
-                {t('lender.placeWatchlist')}
-              </span>
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              {t('lender.rejectRequest')}
             </button>
+            {rejectFailed && <span role="alert">{t('lender.rejectFailed')}</span>}
 
             {/* Reset Application */}
 

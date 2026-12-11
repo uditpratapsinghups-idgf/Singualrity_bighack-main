@@ -77,6 +77,14 @@ export default function App() {
     INITIAL_LENDER_QUEUE
   );
 
+  const [rejections, setRejections] = useState<{ partnerId: string; ids: string[] } | null>(null);
+  const lenderApplications = useMemo(() => {
+    if (!lenderPartnerId) return applications;
+    if (rejections?.partnerId !== lenderPartnerId) return [];
+    const hidden = new Set(rejections.ids);
+    return applications.filter(item => !hidden.has(item.id));
+  }, [applications, lenderPartnerId, rejections]);
+
   // Toast notifications
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -98,18 +106,20 @@ export default function App() {
   const fetchApplications = useCallback(async (signal?: AbortSignal) => {
     try {
       const revision = queueRevision.current;
-      const response = await fetch('/api/applications', { signal });
+      const query = lenderPartnerId ? '?partnerId=' + encodeURIComponent(lenderPartnerId) : '';
+      const response = await fetch('/api/applications' + query, { signal });
       if (!response.ok) return;
-      const data = (await response.json()) as { applications?: LoanApplication[] };
+      const data = (await response.json()) as { applications?: LoanApplication[]; rejectedIds?: string[] };
       if (revision !== queueRevision.current || signal?.aborted || !Array.isArray(data.applications)) return;
 
       setApplications(data.applications);
+      setRejections({ partnerId: lenderPartnerId, ids: data.rejectedIds ?? [] });
     } catch (err) {
       if ((err as Error).name !== 'AbortError') {
         console.error('Failed to load applications from server:', err);
       }
     }
-  }, []);
+  }, [lenderPartnerId]);
 
   // Load persisted applications on initial mount
   useEffect(() => {
@@ -233,6 +243,8 @@ export default function App() {
       pushToast(t('toasts.loggedOutTitle'), t('toasts.loggedOutBorrower'), 'info');
     } else if (location.route === 'lender') {
       setIsLenderAuthenticated(false);
+      queueRevision.current++;
+      setRejections(null);
       setLenderPartnerId('');
       navigate({ route: 'home', lenderStep: 'login' }, { replace: true });
       pushToast(t('toasts.loggedOutTitle'), t('toasts.loggedOutLender'), 'info');
@@ -442,6 +454,19 @@ export default function App() {
     navigate({ route: 'lender', lenderStep: 'queue' });
   };
 
+  const handleReject = async (appId: string) => {
+    const response = await fetch(`/api/applications/${encodeURIComponent(appId)}/rejection`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ partnerId: lenderPartnerId }),
+    });
+    if (!response.ok) throw new Error('Could not save rejection');
+    queueRevision.current++;
+    setRejections(previous => previous?.partnerId === lenderPartnerId
+      ? { ...previous, ids: [...previous.ids, appId] }
+      : previous);
+  };
+
   const handleReviewStatusChange = async (appId: string, status: UnderwriterStatus) => {
     const target = applications.find((a) => a.id === appId);
 
@@ -490,11 +515,11 @@ export default function App() {
   };
 
   // Select a valid queue record even if data is reloaded from the server.
-  const selectedApplicationId = applications.some(
+  const selectedApplicationId = lenderApplications.some(
     (app) => app.id === location.selectedApplicationId
   )
     ? location.selectedApplicationId
-    : applications[0]?.id ?? location.selectedApplicationId;
+    : lenderApplications[0]?.id ?? location.selectedApplicationId;
 
   const isMobileFrame = viewMode === 'mobile';
 
@@ -512,7 +537,7 @@ export default function App() {
             isMobileFrame={isMobileFrame}
             isBorrowerAuthenticated={isBorrowerAuthenticated}
             isLenderAuthenticated={isLenderAuthenticated}
-            queueCount={applications.length}
+            queueCount={lenderApplications.length}
             hasBorrowerSubmission={submittedBorrowerApp !== null}
             onBackToIntro={handleBackToIntro}
             onSelectBorrower={handleOpenBorrowerPortal}
@@ -581,7 +606,8 @@ export default function App() {
           <LenderPortal
             step={effectiveLenderStep}
             partnerId={lenderPartnerId}
-            applications={applications}
+            applications={lenderApplications}
+            onReject={handleReject}
             selectedApplicationId={selectedApplicationId}
             isMobileFrame={isMobileFrame}
             onAuthenticated={handleLenderAuthenticated}
@@ -632,7 +658,7 @@ export default function App() {
             backLabel={backLabel}
             isBorrowerAuthenticated={isBorrowerAuthenticated}
             isLenderAuthenticated={isLenderAuthenticated}
-            queueCount={applications.length}
+            queueCount={lenderApplications.length}
             hasBorrowerSubmission={submittedBorrowerApp !== null}
             onGoBack={goBack}
             onGoHome={handleGoHome}
