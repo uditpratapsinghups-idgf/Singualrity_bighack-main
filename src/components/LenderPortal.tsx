@@ -23,6 +23,7 @@ import {
   DEFAULT_STRESS_SCENARIO,
   evaluateMSMECredit,
 } from '../utils/creditModel';
+import { useMLAssessment, useMLAssessments } from '../utils/mlScore';
 import { ApplicantQueue, EvaluatedApplication } from './ApplicantQueue';
 import { LenderEvaluator } from './LenderEvaluator';
 
@@ -58,13 +59,26 @@ export function LenderPortal({
   const [activeFilter, setActiveFilter] = useState<LenderQueueFilter>('All');
   const [stressByAppId, setStressByAppId] = useState<Record<string, StressTestScenario>>({});
 
-  const evaluatedItems: EvaluatedApplication[] = useMemo(
+  const baseItems = useMemo(
     () =>
       applications.map((app) => ({
         application: app,
         assessment: evaluateMSMECredit(app.signals, app.requestedLoan),
+        requestedLoan: app.requestedLoan,
       })),
     [applications]
+  );
+
+  // ML score from /api/score, overlaid on the existing assessment (falls back to it if the server is down)
+  const { assessments: mlAssessments } = useMLAssessments(baseItems);
+
+  const evaluatedItems: EvaluatedApplication[] = useMemo(
+    () =>
+      baseItems.map((b, i) => ({
+        application: b.application,
+        assessment: mlAssessments[i] ?? b.assessment,
+      })),
+    [baseItems, mlAssessments]
   );
 
   const selectedItem =
@@ -76,14 +90,16 @@ export function LenderPortal({
     ? stressByAppId[selectedItem.application.id] ?? DEFAULT_STRESS_SCENARIO
     : DEFAULT_STRESS_SCENARIO;
 
-  const stressedAssessment = useMemo(() => {
-    if (!selectedItem) return null;
-    return evaluateMSMECredit(
-      selectedItem.application.signals,
-      selectedItem.application.requestedLoan,
-      activeStressScenario
-    );
-  }, [selectedItem, activeStressScenario]);
+  const selectedApp = selectedItem?.application ?? null;
+  const stressedBase = useMemo(() => {
+    if (!selectedApp) return null;
+    return evaluateMSMECredit(selectedApp.signals, selectedApp.requestedLoan, activeStressScenario);
+  }, [selectedApp, activeStressScenario]);
+
+  const { assessment: stressedAssessment } = useMLAssessment(
+    stressedBase,
+    selectedApp?.requestedLoan ?? 0
+  );
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
