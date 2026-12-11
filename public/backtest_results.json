@@ -1,0 +1,46 @@
+
+{
+  "source": "homeCredit",
+  "borrowers": 291635,
+  "defaultRate": 0.0819,
+  "signals": [
+    {
+      "name": "late_share",
+      "auc": 0.5642,
+      "meaning": "Share of past installments paid after the due date. Stand-in for NACH bounces."
+    },
+    {
+      "name": "avg_days_late",
+      "auc": 0.5593,
+      "meaning": "Average days a payment was late. Stand-in for how badly repayments slip."
+    },
+    {
+      "name": "short_share",
+      "auc": 0.5543,
+      "meaning": "Share of installments where less than the amount due was paid."
+    }
+  ],
+  "groups": [
+    {
+      "label": "Low (0-5% late)",
+      "borrowers": 176841,
+      "defaultRate": 0.0685
+    },
+    {
+      "label": "Medium (5-20% late)",
+      "borrowers": 77319,
+      "defaultRate": 0.094
+    },
+    {
+      "label": "High (over 20% late)",
+      "borrowers": 37475,
+      "defaultRate": 0.1201
+    }
+  ],
+  "noHistory": {
+    "borrowers": 15876,
+    "defaultRate": 0.0598
+  },
+  "overallDefaultRate": 0.0807,
+  "caveat": "Home Credit is a non-Indian consumer-lending dataset. Late installments on earlier loans are a proxy for repayment discipline, not NACH bounces. Single-signal AUCs are modest."
+}

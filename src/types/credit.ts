@@ -95,6 +95,8 @@ export interface LoanApplication {
   source: 'synthetic-queue' | 'borrower-consent';
   consentGrantedAt: string;
   reviewStatus: UnderwriterStatus;
+  decisionPartnerId?: string;
+  decisionAt?: string;
   requestedLoan: number;
   preferredRepaymentSchedule?: RepaymentSchedule;
   signals: VerifiedMSMESignals;
@@ -202,10 +204,10 @@ export interface CreditAssessment {
   structuringGuardrails: string[];
   borrowerImprovementSteps: BorrowerImprovementStep[];
   underwritingDecision:
-    | 'Eligible — Standard AA Track'
-    | 'Eligible — Right-Sized by Repayment Capacity'
-    | 'Eligible — Starter Tranche Ladder'
-    | 'Watchlist — Knock-Out Exposure Cap'
-    | 'Watchlist — Starter Pilot Only'
-    | 'Decline — Non-Positive Surplus';
+  | 'Eligible — Standard AA Track'
+  | 'Eligible — Right-Sized by Repayment Capacity'
+  | 'Eligible — Starter Tranche Ladder'
+  | 'Watchlist — Knock-Out Exposure Cap'
+  | 'Watchlist — Starter Pilot Only'
+  | 'Decline — Non-Positive Surplus';
 }

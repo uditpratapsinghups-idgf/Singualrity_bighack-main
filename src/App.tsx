@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { BorrowerPortal } from './components/BorrowerPortal';
@@ -24,14 +24,16 @@ import {
 } from './types/credit';
 import { formatINR } from './utils/format';
 
-const BORROWER_CONSENT_APP_ID = 'app-borrower-aa-consent';
-
 function formatCurrentTime(): string {
   return new Intl.DateTimeFormat('en-IN', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
   }).format(new Date());
+}
+
+function normalizeMobile(mobile?: string): string {
+  return (mobile ?? '').replace(/\D/g, '');
 }
 
 export default function App() {
@@ -79,6 +81,52 @@ export default function App() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const fetchApplications = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await fetch('/api/applications', { signal });
+      if (!response.ok) return;
+      const data = (await response.json()) as { applications?: LoanApplication[] };
+      if (!Array.isArray(data.applications)) return;
+
+      const serverApps = data.applications;
+      setApplications(serverApps);
+      setSelectedApplicationId((currentId) => {
+        if (serverApps.length === 0) return currentId;
+        return serverApps.some((app) => app.id === currentId)
+          ? currentId
+          : serverApps[0].id;
+      });
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        console.error('Failed to load applications from server:', err);
+      }
+    }
+  }, []);
+
+  // Load persisted applications on initial mount
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchApplications(controller.signal);
+    return () => controller.abort();
+  }, [fetchApplications]);
+
+  // Refresh lender queue immediately when entering Lender Portal and every 5 seconds
+  useEffect(() => {
+    if (route !== 'lender') return;
+
+    const controller = new AbortController();
+    void fetchApplications(controller.signal);
+
+    const intervalId = window.setInterval(() => {
+      void fetchApplications();
+    }, 5000);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(intervalId);
+    };
+  }, [route, fetchApplications]);
+
   const isBorrowerAuthenticated = borrowerAccount !== null;
 
   // Protected route guards: never display unauthorized borrower/lender content on Back/Forward
@@ -92,14 +140,25 @@ export default function App() {
     () => applications.find((app) => app.id === BORROWER_CONSENT_APP_ID) ?? null,
     [applications]
   );
+  const submittedBorrowerApp = useMemo(() => {
+    if (!borrowerAccount) return null;
+    const targetMobile = normalizeMobile(borrowerAccount.mobileNumber);
+    return (
+      applications.find(
+        (app) =>
+          app.source === 'borrower-consent' &&
+          normalizeMobile(app.mobileNumber) === targetMobile
+      ) ?? null
+    );
+  }, [applications, borrowerAccount]);
 
   const hasUnsyncedChanges = Boolean(
     submittedBorrowerApp &&
-      borrowerAccount &&
-      (submittedBorrowerApp.requestedLoan !== requestedLoan ||
-        submittedBorrowerApp.preferredRepaymentSchedule !== preferredRepaymentSchedule ||
-        submittedBorrowerApp.businessName !== borrowerAccount.businessName ||
-        submittedBorrowerApp.aaHandle !== borrowerAccount.aaHandle)
+    borrowerAccount &&
+    (submittedBorrowerApp.requestedLoan !== requestedLoan ||
+      submittedBorrowerApp.preferredRepaymentSchedule !== preferredRepaymentSchedule ||
+      submittedBorrowerApp.businessName !== borrowerAccount.businessName ||
+      submittedBorrowerApp.aaHandle !== borrowerAccount.aaHandle)
   );
 
   // Navigation handlers
@@ -222,7 +281,7 @@ export default function App() {
     );
   };
 
-  const handleSubmitToPartnerLender = () => {
+  const handleSubmitToPartnerLender = async () => {
     if (!borrowerAccount) return;
     const timestamp = `Today, ${formatCurrentTime()}`;
     const isUpdate = Boolean(submittedBorrowerApp);
@@ -265,9 +324,66 @@ export default function App() {
       }),
       'success'
     );
+    const refCode = `AA-${normalizeMobile(borrowerAccount.mobileNumber).slice(-4)}`;
+
+    const payload = {
+      referenceCode: refCode,
+      profileId: 'borrower-personal' as const,
+      businessName: borrowerAccount.businessName,
+      businessType: borrowerAccount.businessType,
+      accountMask: borrowerAccount.accountMask,
+      aaHandle: borrowerAccount.aaHandle,
+      mobileNumber: borrowerAccount.mobileNumber,
+      location: borrowerAccount.location,
+      sectorNote: borrowerAccount.sectorNote,
+      aaSourceLabel: borrowerAccount.aaSourceLabel,
+      source: 'borrower-consent' as const,
+      consentGrantedAt: timestamp,
+      requestedLoan,
+      preferredRepaymentSchedule,
+      signals: { ...borrowerAccount.signals },
+    };
+
+    try {
+      const response = await fetch('/api/applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`);
+      }
+
+      const data = (await response.json()) as {
+        application: LoanApplication;
+        isUpdate: boolean;
+      };
+      const savedApp = data.application;
+
+      setApplications((prev) => [
+        savedApp,
+        ...prev.filter((app) => app.id !== savedApp.id),
+      ]);
+      setSelectedApplicationId(savedApp.id);
+
+      pushToast(
+        data.isUpdate ? 'Application Updated' : 'Application Submitted',
+        `${savedApp.businessName} (${savedApp.referenceCode} · ${formatINR(savedApp.requestedLoan)}) pushed to Partner Lender Queue.`,
+        'success'
+      );
+    } catch (err) {
+      console.error('Failed to submit application:', err);
+      pushToast(
+        'Submission Failed',
+        'Could not reach the server to save your application. Please try again.',
+        'warning'
+      );
+    }
   };
 
   const handleRevokeConsent = () => {
+    const revokedAppId = submittedBorrowerApp?.id;
     setConsentGrantedAtMs(null);
     navigate({ route: 'borrower', borrowerStep: 'consent' });
     setApplications((prev) => {
@@ -277,6 +393,16 @@ export default function App() {
       }
       return remaining;
     });
+    setBorrowerStep('consent');
+    if (revokedAppId) {
+      setApplications((prev) => {
+        const remaining = prev.filter((app) => app.id !== revokedAppId);
+        if (selectedApplicationId === revokedAppId && remaining.length > 0) {
+          setSelectedApplicationId(remaining[0].id);
+        }
+        return remaining;
+      });
+    }
     pushToast(
       t('toasts.consentRevokedTitle'),
       t('toasts.consentRevokedDesc'),
@@ -308,8 +434,10 @@ export default function App() {
     navigate({ route: 'lender', lenderStep: 'queue' });
   };
 
-  const handleReviewStatusChange = (appId: string, status: UnderwriterStatus) => {
+  const handleReviewStatusChange = async (appId: string, status: UnderwriterStatus) => {
     const target = applications.find((a) => a.id === appId);
+    const previousApplications = applications;
+
     setApplications((prev) =>
       prev.map((app) => (app.id === appId ? { ...app, reviewStatus: status } : app))
     );
@@ -321,6 +449,40 @@ export default function App() {
       }),
       status === 'Watchlist Hold' ? 'warning' : 'success'
     );
+
+    try {
+      const response = await fetch(`/api/applications/${encodeURIComponent(appId)}/decision`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          partnerId: lenderPartnerId,
+          status,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`);
+      }
+
+      const data = (await response.json()) as { application: LoanApplication };
+      setApplications((prev) =>
+        prev.map((app) => (app.id === appId ? data.application : app))
+      );
+
+      pushToast(
+        'Decision Saved',
+        `${target ? target.businessName : 'Applicant'} updated to "${status}".`,
+        status === 'Watchlist Hold' ? 'warning' : 'success'
+      );
+    } catch (err) {
+      console.error('Failed to save lender decision:', err);
+      setApplications(previousApplications);
+      pushToast(
+        'Decision Not Saved',
+        'Could not update the decision on the server. Please try again.',
+        'warning'
+      );
+    }
   };
 
   const isMobileFrame = viewMode === 'mobile';
