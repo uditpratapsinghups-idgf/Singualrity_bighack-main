@@ -1,6 +1,10 @@
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { CreditAssessment } from '../types/credit';
+
+import type {
+  CreditAssessment,
+} from '../types/credit';
+
 import { formatINR } from '../utils/format';
 
 interface CashFlowChartProps {
@@ -10,17 +14,79 @@ interface CashFlowChartProps {
   simplified?: boolean;
 }
 
-interface BarRow {
-  id: string;
-  label: string;
-  sublabel: string;
-  value: number;
-  baselineValue?: number;
-  barColor: string;
-  valueColor: string;
-  secondaryMarkerValue?: number;
-  secondaryMarkerLabel?: string;
-}
+const translations = {
+  en: {
+    title: 'Your Monthly Money Flow',
+    subtitle: 'How money comes in and goes out',
+    income: 'Money Coming In',
+    expense: 'Money Going Out',
+    surplus: 'Money Left Each Month',
+    deficit: 'Monthly Shortfall',
+    capacity: 'Repayment Capacity',
+    incomeDescription: 'Average monthly income',
+    expenseDescription: 'Average monthly expenses',
+    surplusDescription: 'Income minus expenses',
+    deficitDescription: 'Expenses exceed income',
+    capacityDescription: 'Maximum estimated monthly repayment',
+    instalment: 'Estimated Instalment',
+    monthly: 'Monthly',
+    weekly: 'Weekly',
+    daily: 'Daily',
+    baseline: 'Original Amount',
+    stressed: 'After Stress Test',
+    repayment: 'Estimated Monthly Repayment',
+    ofSurplus: 'of remaining income',
+    noRepayment: 'No repayment amount available',
+  },
+
+  hi: {
+    title: 'आपका मासिक नकदी प्रवाह',
+    subtitle: 'पैसा कैसे आता है और खर्च होता है',
+    income: 'प्राप्त राशि',
+    expense: 'खर्च की गई राशि',
+    surplus: 'हर महीने बची राशि',
+    deficit: 'मासिक कमी',
+    capacity: 'ऋण चुकाने की क्षमता',
+    incomeDescription: 'औसत मासिक आय',
+    expenseDescription: 'औसत मासिक खर्च',
+    surplusDescription: 'आय में से खर्च घटाने पर बची राशि',
+    deficitDescription: 'खर्च आय से अधिक है',
+    capacityDescription: 'अनुमानित अधिकतम मासिक भुगतान',
+    instalment: 'अनुमानित किस्त',
+    monthly: 'मासिक',
+    weekly: 'साप्ताहिक',
+    daily: 'प्रतिदिन',
+    baseline: 'मूल राशि',
+    stressed: 'जोखिम परीक्षण के बाद',
+    repayment: 'अनुमानित मासिक ऋण भुगतान',
+    ofSurplus: 'बची हुई आय का',
+    noRepayment: 'भुगतान के लिए राशि उपलब्ध नहीं है',
+  },
+
+  kn: {
+    title: 'ನಿಮ್ಮ ಮಾಸಿಕ ಹಣದ ಹರಿವು',
+    subtitle: 'ಹಣ ಹೇಗೆ ಬರುತ್ತದೆ ಮತ್ತು ಖರ್ಚಾಗುತ್ತದೆ',
+    income: 'ಬಂದ ಹಣ',
+    expense: 'ಖರ್ಚಾದ ಹಣ',
+    surplus: 'ಪ್ರತಿ ತಿಂಗಳು ಉಳಿಯುವ ಹಣ',
+    deficit: 'ಮಾಸಿಕ ಕೊರತೆ',
+    capacity: 'ಸಾಲ ಮರುಪಾವತಿ ಸಾಮರ್ಥ್ಯ',
+    incomeDescription: 'ಸರಾಸರಿ ಮಾಸಿಕ ಆದಾಯ',
+    expenseDescription: 'ಸರಾಸರಿ ಮಾಸಿಕ ವೆಚ್ಚ',
+    surplusDescription: 'ಆದಾಯದಿಂದ ವೆಚ್ಚ ಕಳೆದ ನಂತರ ಉಳಿದ ಹಣ',
+    deficitDescription: 'ವೆಚ್ಚವು ಆದಾಯಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿದೆ',
+    capacityDescription: 'ಅಂದಾಜು ಗರಿಷ್ಠ ಮಾಸಿಕ ಮರುಪಾವತಿ',
+    instalment: 'ಅಂದಾಜು ಕಂತು',
+    monthly: 'ಮಾಸಿಕ',
+    weekly: 'ವಾರಕ್ಕೊಮ್ಮೆ',
+    daily: 'ಪ್ರತಿದಿನ',
+    baseline: 'ಮೂಲ ಮೊತ್ತ',
+    stressed: 'ಅಪಾಯ ಪರೀಕ್ಷೆಯ ನಂತರ',
+    repayment: 'ಅಂದಾಜು ಮಾಸಿಕ ಸಾಲ ಮರುಪಾವತಿ',
+    ofSurplus: 'ಉಳಿದ ಆದಾಯದಲ್ಲಿ',
+    noRepayment: 'ಮರುಪಾವತಿಗೆ ಹಣ ಲಭ್ಯವಿಲ್ಲ',
+  },
+};
 
 export function CashFlowChart({
   assessment,
@@ -28,7 +94,19 @@ export function CashFlowChart({
   isStressed = false,
   simplified = false,
 }: CashFlowChartProps) {
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+
+  const lang = (i18n.language || 'en')
+    .toLowerCase()
+    .split(/[-_]/)[0];
+
+  const text =
+    lang === 'hi'
+      ? translations.hi
+      : lang === 'kn'
+        ? translations.kn
+        : translations.en;
+
   const {
     effectiveSignals,
     monthlyNetSurplus,
@@ -39,197 +117,216 @@ export function CashFlowChart({
     repaymentSchedule,
   } = assessment;
 
-  const baseSignals = baselineAssessment?.effectiveSignals;
-  const baseSurplus = baselineAssessment?.monthlyNetSurplus;
-  const baseSafeRepayment = baselineAssessment?.maxSafeMonthlyRepayment;
+  const income = effectiveSignals.avgMonthlyInflow;
 
-  const maxScale = Math.max(
-    10000,
-    effectiveSignals.avgMonthlyInflow,
-    effectiveSignals.avgMonthlyOutflow,
-    Math.abs(monthlyNetSurplus),
-    maxSafeMonthlyRepayment,
-    baseSignals?.avgMonthlyInflow ?? 0,
-    baseSignals?.avgMonthlyOutflow ?? 0
-  );
+  const expense = effectiveSignals.avgMonthlyOutflow;
 
   const isDeficit = monthlyNetSurplus < 0;
-  const cycleUnit =
-    repaymentSchedule === 'Daily'
-      ? 'day'
-      : repaymentSchedule === 'Weekly'
-        ? 'wk'
-        : 'mo';
 
-  const rows: BarRow[] = [
+  const schedule =
+    repaymentSchedule === 'Daily'
+      ? text.daily
+      : repaymentSchedule === 'Weekly'
+        ? text.weekly
+        : text.monthly;
+
+  const baseSignals =
+    baselineAssessment?.effectiveSignals;
+
+  const rows = [
     {
-      id: 'inflow',
-      label: simplified ? t('charts.rowInflowSimple') : t('charts.rowInflowFull'),
-      sublabel: simplified ? t('charts.rowInflowSubSimple') : t('charts.rowInflowSubFull'),
-      value: effectiveSignals.avgMonthlyInflow,
-      baselineValue: isStressed ? baseSignals?.avgMonthlyInflow : undefined,
-      barColor: 'bg-[#1B4D3E]',
-      valueColor: 'text-[#14221B]',
+      id: 'income',
+      label: text.income,
+      description: text.incomeDescription,
+      value: income,
+      baseline: baseSignals?.avgMonthlyInflow,
+      color: 'bg-[#1B4D3E]',
+      valueColor: 'text-[#1B4D3E]',
     },
+
     {
-      id: 'outflow',
-      label: simplified ? t('charts.rowOutflowSimple') : t('charts.rowOutflowFull'),
-      sublabel: simplified ? t('charts.rowOutflowSubSimple') : t('charts.rowOutflowSubFull'),
-      value: effectiveSignals.avgMonthlyOutflow,
-      baselineValue: isStressed ? baseSignals?.avgMonthlyOutflow : undefined,
-      barColor: 'bg-[#8C9A90]',
+      id: 'expense',
+      label: text.expense,
+      description: text.expenseDescription,
+      value: expense,
+      baseline: baseSignals?.avgMonthlyOutflow,
+      color: 'bg-[#81968C]',
       valueColor: 'text-[#43554B]',
     },
+
     {
       id: 'surplus',
-      label: simplified ? t('charts.rowSurplusSimple') : t('charts.rowSurplusFull'),
-      sublabel: isDeficit
-        ? t('charts.rowSurplusDeficit')
-        : simplified
-          ? t('charts.rowSurplusSubSimple')
-          : t('charts.rowSurplusSubFull'),
+      label: isDeficit
+        ? text.deficit
+        : text.surplus,
+      description: isDeficit
+        ? text.deficitDescription
+        : text.surplusDescription,
       value: monthlyNetSurplus,
-      baselineValue: isStressed ? baseSurplus : undefined,
-      barColor: isDeficit ? 'bg-[#A93B2F]' : 'bg-[#3A7D68]',
-      valueColor: isDeficit ? 'text-[#A93B2F]' : 'text-[#1B4D3E]',
+      baseline:
+        baselineAssessment?.monthlyNetSurplus,
+      color: isDeficit
+        ? 'bg-[#B85042]'
+        : 'bg-[#3A7D68]',
+      valueColor: isDeficit
+        ? 'text-[#A93B2F]'
+        : 'text-[#1B4D3E]',
     },
+
     {
-      id: 'safe-repayment',
-      label: simplified
-        ? t('charts.rowRepaySimple', { pct: maxRepaymentRatioPercent })
-        : t('charts.rowRepayFull', { pct: maxRepaymentRatioPercent }),
-      sublabel:
-        estimatedMonthlyRepayment > 0
-          ? t('charts.rowRepaySub', {
-              instalment: formatINR(periodicInstalment),
-              unit: cycleUnit,
-              monthly: formatINR(estimatedMonthlyRepayment),
-            })
-          : t('charts.rowRepayNone'),
+      id: 'capacity',
+      label: text.capacity,
+      description:
+        lang === 'hi' || lang === 'kn'
+          ? `${text.ofSurplus} ${maxRepaymentRatioPercent}%`
+          : `${maxRepaymentRatioPercent}% ${text.ofSurplus}`,
       value: maxSafeMonthlyRepayment,
-      baselineValue: isStressed ? baseSafeRepayment : undefined,
-      barColor: 'bg-[#B96B2B]',
-      valueColor: 'text-[#8A4F1D]',
-      secondaryMarkerValue:
-        estimatedMonthlyRepayment > 0 ? estimatedMonthlyRepayment : undefined,
-      secondaryMarkerLabel: t('charts.legendEstRepay', {
-        amount: formatINR(estimatedMonthlyRepayment),
-      }),
+      baseline:
+        baselineAssessment?.maxSafeMonthlyRepayment,
+      color: 'bg-[#C4934C]',
+      valueColor: 'text-[#845517]',
     },
   ];
 
+  const maxScale = Math.max(
+    1,
+    ...rows.map((row) => Math.abs(row.value)),
+    ...rows.map((row) =>
+      Math.abs(row.baseline ?? 0)
+    ),
+    estimatedMonthlyRepayment
+  );
+
   return (
-    <section aria-labelledby="cashflow-chart-heading">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h3 id="cashflow-chart-heading" className="text-sm font-semibold text-[#14221B]">
-            {simplified ? t('charts.cashTitleSimple') : t('charts.cashTitleFull')}
-          </h3>
-          <p className="mt-0.5 text-xs text-[#5A6B61]">
-            {simplified ? t('charts.cashSubSimple') : t('charts.cashSubFull')}
-          </p>
-        </div>
-        {isStressed && (
-          <span className="font-mono text-[11px] font-semibold text-[#8A4F1D]">
-            {t('charts.stressActiveNote')}
-          </span>
-        )}
+    <section className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-6">
+
+      <div>
+
+        <h2 className="font-display text-lg font-semibold text-[#14221B]">
+          {text.title}
+        </h2>
+
+        <p className="mt-1 text-xs leading-relaxed text-[#5A6B61]">
+          {text.subtitle}
+        </p>
+
       </div>
 
-      <div className="mt-4 space-y-4">
-        {rows.map((row, index) => {
-          const absVal = Math.max(0, Math.abs(row.value));
-          const widthRatio = Math.min(1, Math.max(absVal > 0 ? 0.02 : 0, absVal / maxScale));
-          const widthPct = widthRatio * 100;
-          const basePct =
-            row.baselineValue !== undefined
-              ? Math.min(100, Math.max(0, (Math.max(0, row.baselineValue) / maxScale) * 100))
-              : null;
-          const markerPct =
-            row.secondaryMarkerValue !== undefined
-              ? Math.min(100, Math.max(0, (row.secondaryMarkerValue / maxScale) * 100))
-              : null;
+      <div className="mt-5 space-y-5">
 
-          const delta = row.baselineValue !== undefined ? row.value - row.baselineValue : 0;
+        {rows.map((row) => {
+          const width = Math.min(
+            100,
+            (Math.abs(row.value) / maxScale) * 100
+          );
 
           return (
-            <div key={row.id} className="space-y-1.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                <div className="min-w-0">
-                  <span className="font-semibold text-[#14221B]">{row.label}</span>
-                  <span className="ml-1.5 text-[11px] text-[#6B7C72]">· {row.sublabel}</span>
-                </div>
-                <div className="shrink-0 font-mono font-semibold tabular-nums">
-                  <span className={row.valueColor}>
-                    {row.value < 0
-                      ? `-${formatINR(Math.abs(row.value))}`
-                      : formatINR(row.value)}
-                  </span>
-                  {row.baselineValue !== undefined && delta !== 0 && (
-                    <span className="ml-1.5 text-[11px] font-medium text-[#6B7C72]">
-                      (vs {formatINR(row.baselineValue)})
-                    </span>
-                  )}
-                </div>
+            <div key={row.id}>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+
+                <p className="text-sm font-semibold text-[#14221B]">
+                  {row.label}
+                </p>
+
+                <p
+                  className={`font-mono text-sm font-bold ${row.valueColor}`}
+                >
+                  {formatINR(row.value)}
+                </p>
+
               </div>
 
-              <div className="relative h-3 w-full overflow-hidden rounded-full bg-[#EFEAE0]">
+              {!simplified && (
+                <p className="mt-1 text-xs leading-relaxed text-[#5A6B61]">
+                  {row.description}
+                </p>
+              )}
+
+              <div className="relative mt-2 h-3 overflow-hidden rounded-full bg-[#EFEAE0]">
+
                 <motion.div
-                  className={`h-full w-full origin-left rounded-full ${row.barColor}`}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: widthRatio }}
-                  transition={{
-                    duration: 0.45,
-                    delay: index * 0.04,
-                    ease: [0.16, 1, 0.3, 1],
+                  initial={{ width: 0 }}
+                  animate={{
+                    width: `${width}%`,
                   }}
+                  transition={{
+                    duration: 0.55,
+                    ease: 'easeOut',
+                  }}
+                  className={`h-full rounded-full ${row.color}`}
                 />
 
-                {markerPct !== null && markerPct > 0 && (
-                  <div
-                    className="pointer-events-none absolute inset-y-0 w-0.5 bg-[#14221B] transition-[left] duration-300"
-                    style={{ left: `${markerPct}%` }}
-                    title={row.secondaryMarkerLabel}
-                  />
+                {row.id === 'capacity' &&
+                  estimatedMonthlyRepayment > 0 && (
+                    <div
+                      className="absolute top-0 h-full w-0.5 bg-[#14221B]"
+                      style={{
+                        left: `${Math.min(
+                          99.5,
+                          (estimatedMonthlyRepayment /
+                            maxScale) *
+                          100
+                        )}%`,
+                      }}
+                      title={`${text.repayment}: ${formatINR(
+                        estimatedMonthlyRepayment
+                      )}`}
+                    />
+                  )}
+
+              </div>
+
+              {isStressed &&
+                row.baseline !== undefined && (
+                  <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-[11px] text-[#5A6B61]">
+
+                    <span>
+                      {text.baseline}:{' '}
+                      {formatINR(row.baseline)}
+                    </span>
+
+                    <span>
+                      {text.stressed}:{' '}
+                      {formatINR(row.value)}
+                    </span>
+
+                  </div>
                 )}
 
-                {basePct !== null && Math.abs(basePct - widthPct) >= 1 && (
-                  <div
-                    className="pointer-events-none absolute inset-y-0 w-0.5 border-r-2 border-dashed border-[#43554B]/70"
-                    style={{ left: `${basePct}%` }}
-                    title={`Baseline: ${formatINR(row.baselineValue ?? 0)}`}
-                  />
-                )}
-              </div>
             </div>
           );
         })}
+
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[#EFEAE0] pt-3 text-[11px] text-[#5A6B61]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-xs bg-[#1B4D3E]" aria-hidden="true" />
-          {simplified ? t('charts.rowInflowSimple') : t('charts.legendInflow')}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-xs bg-[#8C9A90]" aria-hidden="true" />
-          {simplified ? t('charts.rowOutflowSimple') : t('charts.legendOutflow')}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-xs bg-[#3A7D68]" aria-hidden="true" />
-          {simplified ? t('charts.legendSurplusSimple') : t('charts.legendSurplusFull')}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-xs bg-[#B96B2B]" aria-hidden="true" />
-          {simplified ? t('charts.legendRepaySimple') : t('charts.legendRepayFull')}
-        </span>
-        {estimatedMonthlyRepayment > 0 && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-0.5 bg-[#14221B]" aria-hidden="true" />
-            {t('charts.legendEstRepay', { amount: formatINR(estimatedMonthlyRepayment) })}
-          </span>
+      <div className="mt-5 rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/50 p-4">
+
+        <p className="text-xs font-semibold text-[#1B4D3E]">
+          {text.repayment}
+        </p>
+
+        <p className="mt-1 font-mono text-xl font-bold text-[#1B4D3E]">
+          {formatINR(estimatedMonthlyRepayment)}
+        </p>
+
+        {estimatedMonthlyRepayment > 0 ? (
+          <p className="mt-1 text-xs leading-relaxed text-[#43554B]">
+
+            {text.instalment}:{' '}
+            {formatINR(periodicInstalment)}
+            {' · '}
+            {schedule}
+
+          </p>
+        ) : (
+          <p className="mt-1 text-xs text-[#43554B]">
+            {text.noRepayment}
+          </p>
         )}
+
       </div>
+
     </section>
   );
 }

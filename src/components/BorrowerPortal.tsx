@@ -34,9 +34,11 @@ import {
 } from '../types/credit';
 import { evaluateMSMECredit } from '../utils/creditModel';
 import { formatCompactINR, formatINR } from '../utils/format';
+import { translateFinancial } from '../utils/financialTranslations';
 import { CashFlowChart } from './CashFlowChart';
 import { getPlainReadinessLabel, StabilityGauge } from './StabilityGauge';
 import { StarterTrancheLadderCard } from './StarterTrancheLadderCard';
+
 
 interface BorrowerPortalProps {
   step: BorrowerStep;
@@ -130,8 +132,8 @@ function buildPlainLanguageInsights(
         effectiveSignals.nachBounces6m === 1
           ? t('borrower.insightPayReminderTextOne')
           : t('borrower.insightPayReminderTextMany', {
-              count: effectiveSignals.nachBounces6m,
-            }),
+            count: effectiveSignals.nachBounces6m,
+          }),
       tone: 'neutral',
     });
   } else {
@@ -197,14 +199,14 @@ function buildPlainLanguageInsights(
       text:
         recommendedLoanAmount < requestedLoan
           ? t('borrower.insightBufferAdjusted', {
-              requested: formatINR(requestedLoan),
-              recommended: formatINR(recommendedLoanAmount),
-              buffer: formatINR(remainingMonthlyBuffer),
-            })
+            requested: formatINR(requestedLoan),
+            recommended: formatINR(recommendedLoanAmount),
+            buffer: formatINR(remainingMonthlyBuffer),
+          })
           : t('borrower.insightBufferFull', {
-              requested: formatINR(requestedLoan),
-              buffer: formatINR(remainingMonthlyBuffer),
-            }),
+            requested: formatINR(requestedLoan),
+            buffer: formatINR(remainingMonthlyBuffer),
+          }),
       tone: recommendedLoanAmount < requestedLoan ? 'neutral' : 'good',
     });
   }
@@ -230,7 +232,75 @@ export function BorrowerPortal({
   onSubmitToPartnerLender,
   onRevokeConsent,
 }: BorrowerPortalProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language || 'en';
+  const tf = (text: string | null | undefined) => {
+    const locale = (i18n.language || language).toLowerCase().split(/[-_]/)[0];
+
+    if (!text || (locale !== 'hi' && locale !== 'kn')) {
+      return translateFinancial(text, language);
+    }
+
+    const hi = locale === 'hi';
+    const value = text.trim().replace(/\s+/g, ' ').replace(/[‐‑–—]/g, '-');
+
+    // Recommendation titles and the renewal badge.
+    switch (value.replace(/[.!]$/, '').toLowerCase()) {
+      case 'route more walk-in customers through your business upi qr':
+        return hi
+          ? 'दुकान पर आने वाले अधिक ग्राहकों से अपने बिज़नेस UPI QR पर भुगतान लें'
+          : 'ಅಂಗಡಿಗೆ ಬರುವ ಹೆಚ್ಚಿನ ಗ್ರಾಹಕರಿಂದ ನಿಮ್ಮ ವ್ಯಾಪಾರದ UPI QR ಮೂಲಕ ಪಾವತಿ ಸ್ವೀಕರಿಸಿ';
+
+      case 'preserve your monthly operating buffer through the repayment term':
+        return hi
+          ? 'ऋण चुकाने की पूरी अवधि में हर महीने कारोबार के खर्च के लिए पैसे अलग रखें'
+          : 'ಸಾಲ ಮರುಪಾವತಿಯ ಅವಧಿಯುದ್ದಕ್ಕೂ ಪ್ರತಿ ತಿಂಗಳು ವ್ಯಾಪಾರದ ಖರ್ಚಿಗೆ ಹಣ ಮೀಸಲಿಡಿ';
+
+      case 'step-up track':
+        return hi
+          ? 'अगली बार ऋण सीमा बढ़ाने की राह'
+          : 'ಮುಂದಿನ ಬಾರಿ ಸಾಲದ ಮಿತಿ ಹೆಚ್ಚಿಸಿಕೊಳ್ಳುವ ಮಾರ್ಗ';
+    }
+
+    // Keep the payer target supplied by the assessment, e.g. 80+.
+    const target = value.match(
+      /^target:\s*([\d,]+\+?)\s*payers\s*\/\s*(?:mo|month)\.?$/i,
+    );
+
+    if (target) {
+      return hi
+        ? `लक्ष्य: हर महीने ${target[1]} अलग-अलग भुगतानकर्ता`
+        : `ಗುರಿ: ತಿಂಗಳಿಗೆ ${target[1]} ಪ್ರತ್ಯೇಕ ಪಾವತಿದಾರರು`;
+    }
+
+    // Keep the threshold from the recommendation, e.g. "beyond 80".
+    const payerDetail = value.match(
+      /^growing verified monthly unique UPI payers beyond ([\d,]+) reduces buyer-concentration risk and strengthens your unique UPI payers score\.?$/i,
+    );
+
+    if (payerDetail) {
+      const count = payerDetail[1];
+
+      return hi
+        ? `हर महीने UPI से भुगतान करने वाले अलग-अलग सत्यापित ग्राहकों की संख्या ${count} से अधिक होने पर कुछ ही खरीदारों पर निर्भरता घटती है और आपका UPI भुगतानकर्ता स्कोर बेहतर होता है।`
+        : `ಪ್ರತಿ ತಿಂಗಳು UPI ಮೂಲಕ ಪಾವತಿಸುವ ಪ್ರತ್ಯೇಕ ದೃಢೀಕೃತ ಗ್ರಾಹಕರ ಸಂಖ್ಯೆ ${count} ಮೀರಿದರೆ, ಕೆಲವೇ ಖರೀದಿದಾರರ ಮೇಲಿನ ಅವಲಂಬನೆ ಕಡಿಮೆಯಾಗುತ್ತದೆ ಮತ್ತು ನಿಮ್ಮ UPI ಪಾವತಿದಾರರ ಅಂಕ ಸುಧಾರಿಸುತ್ತದೆ.`;
+    }
+
+    // Use this borrower's actual amount, including its existing ₹ formatting.
+    const bufferDetail = value.match(
+      /^keeping (.+?)\s*\/\s*(?:mo|month) free after scheduled repayments protects working capital and speeds up renewal step-ups\.?$/i,
+    );
+
+    if (bufferDetail) {
+      const amount = bufferDetail[1];
+
+      return hi
+        ? `तय किस्तें चुकाने के बाद हर महीने ${amount} अलग रखने से कारोबार चलाने के लिए पूँजी बची रहती है और नवीनीकरण के समय ऋण सीमा बढ़ाने में मदद मिलती है।`
+        : `ನಿಗದಿತ ಕಂತುಗಳನ್ನು ಪಾವತಿಸಿದ ನಂತರ ಪ್ರತಿ ತಿಂಗಳು ${amount} ಮೀಸಲಿಟ್ಟರೆ, ವ್ಯಾಪಾರ ನಡೆಸಲು ಬೇಕಾದ ಬಂಡವಾಳ ಉಳಿಯುತ್ತದೆ ಮತ್ತು ನವೀಕರಣದ ವೇಳೆ ಸಾಲದ ಮಿತಿಯನ್ನು ಹೆಚ್ಚಿಸಿಕೊಳ್ಳಲು ನೆರವಾಗುತ್ತದೆ.`;
+    }
+
+    return translateFinancial(text, language);
+  };
 
   const stepLabels: { id: BorrowerStep; num: string; label: string }[] = [
     { id: 'login', num: '01', label: t('borrower.step1Label') },
@@ -244,29 +314,12 @@ export function BorrowerPortal({
     label: string;
     helper: string;
   }[] = [
-    { value: 'Daily', label: t('common.rhythmDaily'), helper: t('borrower.rhythmDailyHelper') },
-    { value: 'Weekly', label: t('common.rhythmWeekly'), helper: t('borrower.rhythmWeeklyHelper') },
-    { value: 'Monthly', label: t('common.rhythmMonthly'), helper: t('borrower.rhythmMonthlyHelper') },
-  ];
+      { value: 'Daily', label: t('common.rhythmDaily'), helper: t('borrower.rhythmDailyHelper') },
+      { value: 'Weekly', label: t('common.rhythmWeekly'), helper: t('borrower.rhythmWeeklyHelper') },
+      { value: 'Monthly', label: t('common.rhythmMonthly'), helper: t('borrower.rhythmMonthlyHelper') },
+    ];
 
-  const translateTier = (tier: string) => {
-    if (tier === 'Strong') return t('common.tierStrong');
-    if (tier === 'Moderate') return t('common.tierModerate');
-    return t('common.tierWatchlist');
-  };
-
-  const translateStatus = (status: string) => {
-    switch (status) {
-      case 'Approved Terms':
-        return t('common.statusApproved');
-      case 'Starter Tranche Offered':
-        return t('common.statusStarter');
-      case 'Watchlist Hold':
-        return t('common.statusWatchlist');
-      default:
-        return t('common.statusPending');
-    }
-  };
+  const translateStatus = (status: string) => tf(status);
 
   // Step 1 — Create New Borrower Account form state (preserved across Back navigation)
   const [shopNameInput, setShopNameInput] = useState<string>(account?.businessName ?? '');
@@ -337,21 +390,21 @@ export function BorrowerPortal({
   const plainInsights = useMemo(() => {
     if (!assessment) return null;
     return buildPlainLanguageInsights(assessment, requestedLoan, t);
-  }, [assessment, requestedLoan, t]);
+  }, [assessment, requestedLoan, t, language]);
 
   const formattedMobile = account ? formatIndianMobile(account.mobileNumber) : '';
 
   const verificationStages = account
     ? [
-        t('borrower.stage1', { handle: account.aaHandle }),
-        t('borrower.stage2'),
-        t('borrower.stage3'),
-      ]
+      t('borrower.stage1', { handle: account.aaHandle }),
+      t('borrower.stage2'),
+      t('borrower.stage3'),
+    ]
     : [
-        t('borrower.stage1NoHandle'),
-        t('borrower.stage2'),
-        t('borrower.stage3'),
-      ];
+      t('borrower.stage1NoHandle'),
+      t('borrower.stage2'),
+      t('borrower.stage3'),
+    ];
 
   // Step 1 handlers
   const handleCreateAccountSubmit = (e: React.FormEvent) => {
@@ -461,24 +514,22 @@ export function BorrowerPortal({
               return (
                 <li key={item.id} className="flex min-w-0 items-center gap-2">
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-colors ${
-                      isCompleted
-                        ? 'bg-[#3A7D68] text-white'
-                        : isCurrent
-                          ? 'bg-[#1B4D3E] text-white'
-                          : 'bg-[#F4EFE6] text-[#8C9A90]'
-                    }`}
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-colors ${isCompleted
+                      ? 'bg-[#3A7D68] text-white'
+                      : isCurrent
+                        ? 'bg-[#1B4D3E] text-white'
+                        : 'bg-[#F4EFE6] text-[#8C9A90]'
+                      }`}
                   >
                     {isCompleted ? '✓' : item.num}
                   </span>
                   <span
-                    className={`truncate text-xs ${
-                      isCurrent
-                        ? 'font-semibold text-[#14221B]'
-                        : isCompleted
-                          ? 'font-medium text-[#1B4D3E]'
-                          : 'text-[#8C9A90]'
-                    } ${isMobileFrame && !isCurrent ? 'hidden' : ''}`}
+                    className={`truncate text-xs ${isCurrent
+                      ? 'font-semibold text-[#14221B]'
+                      : isCompleted
+                        ? 'font-medium text-[#1B4D3E]'
+                        : 'text-[#8C9A90]'
+                      } ${isMobileFrame && !isCurrent ? 'hidden' : ''}`}
                   >
                     {item.label}
                   </span>
@@ -517,9 +568,8 @@ export function BorrowerPortal({
               <img
                 src="/images/borrower-onboarding.jpg"
                 alt={t('borrower.loginImageAlt')}
-                className={`w-full object-cover object-center ${
-                  isMobileFrame ? 'h-40' : 'h-60 lg:h-72'
-                }`}
+                className={`w-full object-cover object-center ${isMobileFrame ? 'h-40' : 'h-60 lg:h-72'
+                  }`}
                 loading="lazy"
               />
               <div className="space-y-2 p-5">
@@ -535,9 +585,8 @@ export function BorrowerPortal({
 
             {/* Form Card */}
             <div
-              className={`rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7 ${
-                isMobileFrame ? '' : 'lg:col-span-7'
-              }`}
+              className={`rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7 ${isMobileFrame ? '' : 'lg:col-span-7'
+                }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E7F0EC] text-[#1B4D3E]">
@@ -743,11 +792,10 @@ export function BorrowerPortal({
                           key={amount}
                           type="button"
                           onClick={() => onRequestedLoanChange(amount)}
-                          className={`rounded-xl border px-2 py-2 font-mono text-xs font-semibold tabular-nums transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-                            active
-                              ? 'border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E]'
-                              : 'border-[#E6DFD1] bg-white text-[#43554B] hover:border-[#C8DDD2] hover:text-[#14221B]'
-                          }`}
+                          className={`rounded-xl border px-2 py-2 font-mono text-xs font-semibold tabular-nums transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${active
+                            ? 'border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E]'
+                            : 'border-[#E6DFD1] bg-white text-[#43554B] hover:border-[#C8DDD2] hover:text-[#14221B]'
+                            }`}
                         >
                           {formatCompactINR(amount)}
                         </button>
@@ -768,9 +816,8 @@ export function BorrowerPortal({
                     {t('borrower.rhythmDesc')}
                   </p>
                   <div
-                    className={`mt-3 grid gap-2.5 ${
-                      isMobileFrame ? 'grid-cols-1' : 'grid-cols-3'
-                    }`}
+                    className={`mt-3 grid gap-2.5 ${isMobileFrame ? 'grid-cols-1' : 'grid-cols-3'
+                      }`}
                     role="radiogroup"
                     aria-label={t('borrower.rhythmQuestion')}
                   >
@@ -783,16 +830,14 @@ export function BorrowerPortal({
                           role="radio"
                           aria-checked={active}
                           onClick={() => onPreferredScheduleChange(option.value)}
-                          className={`rounded-2xl border p-3.5 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-                            active
-                              ? 'border-[#1B4D3E] bg-[#E7F0EC]/75'
-                              : 'border-[#E6DFD1] bg-white hover:border-[#C8DDD2]'
-                          }`}
+                          className={`rounded-2xl border p-3.5 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${active
+                            ? 'border-[#1B4D3E] bg-[#E7F0EC]/75'
+                            : 'border-[#E6DFD1] bg-white hover:border-[#C8DDD2]'
+                            }`}
                         >
                           <p
-                            className={`text-sm font-semibold ${
-                              active ? 'text-[#1B4D3E]' : 'text-[#14221B]'
-                            }`}
+                            className={`text-sm font-semibold ${active ? 'text-[#1B4D3E]' : 'text-[#14221B]'
+                              }`}
                           >
                             {option.label}
                           </p>
@@ -883,7 +928,7 @@ export function BorrowerPortal({
                   <div className="flex items-center justify-between gap-2 py-3">
                     <dt className="text-[#5A6B61]">{t('borrower.yourLoanRequest')}</dt>
                     <dd className="font-mono font-semibold text-[#14221B] tabular-nums">
-                      {formatINR(requestedLoan)} · {preferredRepaymentSchedule}
+                      {formatINR(requestedLoan)} · {tf(preferredRepaymentSchedule)}
                     </dd>
                   </div>
                 </dl>
@@ -942,13 +987,12 @@ export function BorrowerPortal({
                         return (
                           <li
                             key={stageLabel}
-                            className={`flex items-center gap-1.5 ${
-                              done
-                                ? 'text-[#3A7D68]'
-                                : active
-                                  ? 'font-semibold text-[#1B4D3E]'
-                                  : 'text-[#8C9A90]'
-                            }`}
+                            className={`flex items-center gap-1.5 ${done
+                              ? 'text-[#3A7D68]'
+                              : active
+                                ? 'font-semibold text-[#1B4D3E]'
+                                : 'text-[#8C9A90]'
+                              }`}
                           >
                             <span className="font-mono">{done ? '✓' : active ? '→' : '·'}</span>
                             <span>{stageLabel}</span>
@@ -1111,9 +1155,8 @@ export function BorrowerPortal({
                   {t('borrower.summaryHeader', { handle: account.aaHandle })}
                 </p>
                 <h1
-                  className={`font-display mt-1 font-semibold tracking-tight text-[#14221B] ${
-                    isMobileFrame ? 'text-xl' : 'text-2xl sm:text-3xl'
-                  }`}
+                  className={`font-display mt-1 font-semibold tracking-tight text-[#14221B] ${isMobileFrame ? 'text-xl' : 'text-2xl sm:text-3xl'
+                    }`}
                 >
                   {account.businessName}
                 </h1>
@@ -1174,24 +1217,20 @@ export function BorrowerPortal({
                           setShowSubmittedConfirmation(false);
                         }}
                         aria-current={active ? 'page' : undefined}
-                        className={`flex items-center gap-2 rounded-xl text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-                          isMobileFrame
-                            ? `justify-center px-2 py-2 ${
-                                active
-                                  ? 'bg-white text-[#1B4D3E] shadow-xs'
-                                  : 'text-[#5A6B61] hover:text-[#14221B]'
-                              }`
-                            : `w-full px-3.5 py-2.5 text-left ${
-                                active
-                                  ? 'bg-[#E7F0EC] text-[#1B4D3E]'
-                                  : 'text-[#43554B] hover:bg-[#FAF8F4] hover:text-[#14221B]'
-                              }`
-                        }`}
+                        className={`flex items-center gap-2 rounded-xl text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${isMobileFrame
+                          ? `justify-center px-2 py-2 ${active
+                            ? 'bg-white text-[#1B4D3E] shadow-xs'
+                            : 'text-[#5A6B61] hover:text-[#14221B]'
+                          }`
+                          : `w-full px-3.5 py-2.5 text-left ${active
+                            ? 'bg-[#E7F0EC] text-[#1B4D3E]'
+                            : 'text-[#43554B] hover:bg-[#FAF8F4] hover:text-[#14221B]'
+                          }`
+                          }`}
                       >
                         <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? 'text-[#1B4D3E]' : 'text-[#8C9A90]'
-                          }`}
+                          className={`h-4 w-4 shrink-0 ${active ? 'text-[#1B4D3E]' : 'text-[#8C9A90]'
+                            }`}
                           aria-hidden="true"
                         />
                         <span className="truncate">
@@ -1328,17 +1367,16 @@ export function BorrowerPortal({
                       {/* Hero Card: Your Financial Health */}
                       <div className="rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] p-5 sm:p-7">
                         <div
-                          className={`flex gap-6 ${
-                            isMobileFrame
-                              ? 'flex-col items-center text-center'
-                              : 'flex-col items-start justify-between sm:flex-row sm:items-center'
-                          }`}
+                          className={`flex gap-6 ${isMobileFrame
+                            ? 'flex-col items-center text-center'
+                            : 'flex-col items-start justify-between sm:flex-row sm:items-center'
+                            }`}
                         >
                           <div className={isMobileFrame ? 'order-2 w-full' : 'min-w-0 flex-1'}>
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                               <span className="rounded-full bg-[#E7F0EC] px-3 py-1 font-semibold text-[#1B4D3E]">
                                 {t('borrower.healthTag', {
-                                  label: getPlainReadinessLabel(assessment.readinessTier),
+                                  label: tf(getPlainReadinessLabel(assessment.readinessTier)),
                                 })}
                               </span>
                               <span className="rounded-full border border-[#E6DFD1] bg-[#FAF8F4] px-3 py-1 text-[#43554B]">
@@ -1349,15 +1387,15 @@ export function BorrowerPortal({
                             </div>
 
                             <h2 className="font-display mt-3 text-xl font-semibold tracking-tight text-[#14221B] sm:text-2xl">
-                              {plainInsights.headline}
+                              {tf(plainInsights.headline)}
                             </h2>
                             <p className="mt-1.5 text-xs leading-relaxed text-[#43554B] sm:text-sm">
                               {assessment.recommendedLoanAmount > 0
                                 ? t('borrower.eligibleMsg', {
-                                    amount: formatINR(assessment.recommendedLoanAmount),
-                                    months: assessment.tenureMonths,
-                                    range: assessment.indicativeInterestRange,
-                                  })
+                                  amount: formatINR(assessment.recommendedLoanAmount),
+                                  months: assessment.tenureMonths,
+                                  range: assessment.indicativeInterestRange,
+                                })
                                 : t('borrower.deficitMsg')}
                             </p>
                           </div>
@@ -1366,7 +1404,7 @@ export function BorrowerPortal({
                             <StabilityGauge
                               score={assessment.stabilityScore}
                               tier={assessment.readinessTier}
-                              subtitle={getPlainReadinessLabel(assessment.readinessTier)}
+                              subtitle={tf(getPlainReadinessLabel(assessment.readinessTier))}
                             />
                           </div>
                         </div>
@@ -1385,9 +1423,8 @@ export function BorrowerPortal({
 
                       {/* 6 Plain-Language Financial Summary Cards */}
                       <div
-                        className={`grid gap-3.5 ${
-                          isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-                        }`}
+                        className={`grid gap-3.5 ${isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                          }`}
                       >
                         {/* 1. Your Financial Health */}
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
@@ -1397,7 +1434,7 @@ export function BorrowerPortal({
                             <span className="text-sm font-normal text-[#6B7C72]"> / 100</span>
                           </p>
                           <p className="mt-1 text-xs text-[#43554B]">
-                            {getPlainReadinessLabel(assessment.readinessTier)}
+                            {tf(getPlainReadinessLabel(assessment.readinessTier))}
                           </p>
                         </div>
 
@@ -1423,11 +1460,10 @@ export function BorrowerPortal({
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
                           <p className="text-xs font-medium text-[#5A6B61]">{t('borrower.cardMoneyLeft')}</p>
                           <p
-                            className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
-                              assessment.monthlyNetSurplus > 0
-                                ? 'text-[#1B4D3E]'
-                                : 'text-[#A93B2F]'
-                            }`}
+                            className={`mt-2 font-mono text-2xl font-bold tabular-nums ${assessment.monthlyNetSurplus > 0
+                              ? 'text-[#1B4D3E]'
+                              : 'text-[#A93B2F]'
+                              }`}
                           >
                             {assessment.monthlyNetSurplus < 0
                               ? `-${formatINR(Math.abs(assessment.monthlyNetSurplus))}`
@@ -1452,7 +1488,7 @@ export function BorrowerPortal({
                           <p className="mt-1 font-mono text-xs text-[#43554B] tabular-nums">
                             {assessment.recommendedLoanAmount === 0
                               ? t('borrower.cardNotEligible')
-                              : `${formatINR(assessment.periodicInstalment)} (${assessment.repaymentSchedule}) · ${assessment.tenureMonths}m`}
+                              : `${formatINR(assessment.periodicInstalment)} (${tf(assessment.repaymentSchedule)}) · ${assessment.tenureMonths}m`}
                           </p>
                         </div>
 
@@ -1508,21 +1544,20 @@ export function BorrowerPortal({
                               className="flex items-start gap-3 rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4] p-3.5"
                             >
                               <span
-                                className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
-                                  point.tone === 'good'
-                                    ? 'bg-[#1B4D3E]'
-                                    : point.tone === 'care'
-                                      ? 'bg-[#B96B2B]'
-                                      : 'bg-[#6B7C72]'
-                                }`}
+                                className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${point.tone === 'good'
+                                  ? 'bg-[#1B4D3E]'
+                                  : point.tone === 'care'
+                                    ? 'bg-[#B96B2B]'
+                                    : 'bg-[#6B7C72]'
+                                  }`}
                                 aria-hidden="true"
                               />
                               <div className="min-w-0">
                                 <p className="text-xs font-semibold text-[#14221B]">
-                                  {point.label}
+                                  {tf(point.label)}
                                 </p>
                                 <p className="mt-0.5 text-xs leading-relaxed text-[#43554B]">
-                                  {point.text}
+                                  {tf(point.text)}
                                 </p>
                               </div>
                             </li>
@@ -1551,18 +1586,18 @@ export function BorrowerPortal({
                             <p className="text-base font-semibold text-[#14221B]">
                               {submittedApplication
                                 ? t('borrower.sharedWithLender', {
-                                    ref: submittedApplication.referenceCode,
-                                  })
+                                  ref: submittedApplication.referenceCode,
+                                })
                                 : t('borrower.readyToShare')}
                             </p>
                             <p className="text-xs leading-relaxed text-[#2A3B32]">
                               {submittedApplication
                                 ? t(
-                                    hasUnsyncedChanges
-                                      ? 'borrower.sharedStatusHintUpdated'
-                                      : 'borrower.sharedStatusHintVisible',
-                                    { status: translateStatus(submittedApplication.reviewStatus) }
-                                  )
+                                  hasUnsyncedChanges
+                                    ? 'borrower.sharedStatusHintUpdated'
+                                    : 'borrower.sharedStatusHintVisible',
+                                  { status: translateStatus(submittedApplication.reviewStatus) }
+                                )
                                 : t('borrower.readyToShareDesc')}
                             </p>
                           </div>
@@ -1621,9 +1656,8 @@ export function BorrowerPortal({
                         </p>
 
                         <dl
-                          className={`mt-4 grid gap-3 ${
-                            isMobileFrame ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
-                          }`}
+                          className={`mt-4 grid gap-3 ${isMobileFrame ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+                            }`}
                         >
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
                             <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricUpiPayers')}</dt>
@@ -1635,13 +1669,12 @@ export function BorrowerPortal({
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
                             <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricMissedDebits')}</dt>
                             <dd
-                              className={`mt-1 font-mono text-sm font-bold tabular-nums ${
-                                assessment.effectiveSignals.nachBounces6m > 2
-                                  ? 'text-[#A93B2F]'
-                                  : assessment.effectiveSignals.nachBounces6m > 0
-                                    ? 'text-[#B96B2B]'
-                                    : 'text-[#1B4D3E]'
-                              }`}
+                              className={`mt-1 font-mono text-sm font-bold tabular-nums ${assessment.effectiveSignals.nachBounces6m > 2
+                                ? 'text-[#A93B2F]'
+                                : assessment.effectiveSignals.nachBounces6m > 0
+                                  ? 'text-[#B96B2B]'
+                                  : 'text-[#1B4D3E]'
+                                }`}
                             >
                               {t('borrower.metricMissedCount', {
                                 count: assessment.effectiveSignals.nachBounces6m,
@@ -1698,14 +1731,14 @@ export function BorrowerPortal({
                             <li key={item.title} className="py-3 first:pt-0 last:pb-0">
                               <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <span className="text-xs font-semibold text-[#14221B]">
-                                  {item.title}
+                                  {tf(item.title)}
                                 </span>
                                 <span className="font-mono text-[11px] font-medium text-[#1B4D3E]">
-                                  {item.targetMetric}
+                                  {tf(item.targetMetric)}
                                 </span>
                               </div>
                               <p className="mt-1 text-xs leading-relaxed text-[#43554B]">
-                                {item.detail}
+                                {tf(item.detail)}
                               </p>
                             </li>
                           ))}
@@ -1784,8 +1817,8 @@ export function BorrowerPortal({
                           <dd className="font-semibold text-[#14221B]">
                             {submittedApplication
                               ? t('borrower.partnerSyncSubmitted', {
-                                  ref: submittedApplication.referenceCode,
-                                })
+                                ref: submittedApplication.referenceCode,
+                              })
                               : t('borrower.partnerSyncPrivate')}
                           </dd>
                         </div>
@@ -1804,11 +1837,10 @@ export function BorrowerPortal({
                                 key={amount}
                                 type="button"
                                 onClick={() => onRequestedLoanChange(amount)}
-                                className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${
-                                  active
-                                    ? 'border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E]'
-                                    : 'border-[#E6DFD1] bg-white text-[#43554B] hover:border-[#C8DDD2]'
-                                }`}
+                                className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${active
+                                  ? 'border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E]'
+                                  : 'border-[#E6DFD1] bg-white text-[#43554B] hover:border-[#C8DDD2]'
+                                  }`}
                               >
                                 {formatCompactINR(amount)}
                               </button>

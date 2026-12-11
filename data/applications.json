@@ -1,5 +1,34 @@
 [
   {
+    "id": "app-dbbfe347-eeee-4656-a112-214324ac712f",
+    "referenceCode": "AA-9217",
+    "profileId": "borrower-personal",
+    "businessName": "bhoj kirana",
+    "businessType": "Fresh produce & provisions",
+    "accountMask": "AA-FIP · XXXX 9217",
+    "aaHandle": "6574839217@finvu",
+    "mobileNumber": "6574839217",
+    "location": "Ahmedabad, Gujarat",
+    "sectorNote": "Synthetic Data · Bank & UPI cash-flow profile seeded from AA handle",
+    "aaSourceLabel": "Synthetic RBI AA (Bank FIP · NPCI UPI)",
+    "source": "borrower-consent",
+    "consentGrantedAt": "Today, 07:09 pm",
+    "reviewStatus": "Pending Review",
+    "requestedLoan": 100000,
+    "preferredRepaymentSchedule": "Monthly",
+    "signals": {
+      "uniqueUpiPayersPerMonth": 145,
+      "nachBounces6m": 1,
+      "inflowOutflowCv": 0.15,
+      "minToAvgBalanceRatio": 0.44,
+      "cashDepositRegularity": 87,
+      "avgMonthlyInflow": 78000,
+      "avgMonthlyOutflow": 46000
+    },
+    "decisionPartnerId": "PRAVAH-NBFC-04",
+    "decisionAt": "2026-12-11T15:33:54.498Z"
+  },
+  {
     "id": "app-5e7f97e7-a5a0-48c8-992d-b6946ab8b1d8",
     "referenceCode": "AA-7898",
     "profileId": "borrower-personal",
@@ -137,7 +166,7 @@
     "aaSourceLabel": "Simulated RBI AA (Bank FIP · NPCI UPI)",
     "source": "synthetic-queue",
     "consentGrantedAt": "Yesterday, 05:18 PM",
-    "reviewStatus": "Watchlist Hold",
+    "reviewStatus": "Approved Terms",
     "requestedLoan": 85000,
     "signals": {
       "uniqueUpiPayersPerMonth": 46,
@@ -147,7 +176,9 @@
       "cashDepositRegularity": 64,
       "avgMonthlyInflow": 94000,
       "avgMonthlyOutflow": 73000
-    }
+    },
+    "decisionPartnerId": "PRAVAH-NBFC-04",
+    "decisionAt": "2026-12-11T13:45:19.015Z"
   },
   {
     "id": "app-women-enterprise",
