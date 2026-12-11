@@ -112,6 +112,7 @@ export function IntroScreen({
       onWheel={handleWheel}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      style={{ touchAction: 'pan-y' }}
       className={`relative flex flex-col justify-between bg-[#FAF8F4] text-[#14221B] ${
         isMobileFrame
           ? 'min-h-full px-4 py-4'

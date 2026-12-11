@@ -1152,7 +1152,7 @@ export function BorrowerPortal({
             >
               <aside className={isMobileFrame ? '' : 'lg:col-span-3 lg:sticky lg:top-20 space-y-4'}>
                 <nav
-                  aria-label="Borrower dashboard sections"
+                  aria-label={t('borrower.dashboardSectionsAria')}
                   className={
                     isMobileFrame
                       ? 'grid grid-cols-3 gap-1 rounded-2xl border border-[#E6DFD1] bg-[#F4EFE6] p-1'
@@ -1261,38 +1261,35 @@ export function BorrowerPortal({
                         <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
                       </div>
                       <h2 className="font-display mt-4 text-2xl font-semibold tracking-tight text-[#14221B]">
-                        Sent to Partner Lender
+                        {t('borrower.sentTitle')}
                       </h2>
                       <p className="mt-2 text-sm leading-relaxed text-[#43554B]">
-                        Your financial summary for{' '}
-                        <strong className="text-[#14221B]">{account.businessName}</strong> has been
-                        shared with our partner lender queue. Only your derived averages and terms
-                        were sent—no raw bank statements were shared or saved.
+                        {t('borrower.sentDesc', { business: account.businessName })}
                       </p>
 
                       <dl className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-4 text-xs sm:grid-cols-4">
                         <div>
-                          <dt className="text-[11px] text-[#6B7C72]">Reference ID</dt>
+                          <dt className="text-[11px] text-[#6B7C72]">{t('borrower.refId')}</dt>
                           <dd className="mt-0.5 font-mono font-bold text-[#14221B] tabular-nums">
                             {submittedApplication.referenceCode}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-[#6B7C72]">Your Request</dt>
+                          <dt className="text-[11px] text-[#6B7C72]">{t('borrower.yourRequest')}</dt>
                           <dd className="mt-0.5 font-mono font-bold text-[#14221B] tabular-nums">
                             {formatINR(submittedApplication.requestedLoan)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-[#6B7C72]">Suggested Limit</dt>
+                          <dt className="text-[11px] text-[#6B7C72]">{t('borrower.suggestedLimit')}</dt>
                           <dd className="mt-0.5 font-mono font-bold text-[#1B4D3E] tabular-nums">
                             {formatINR(assessment.recommendedLoanAmount)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-[11px] text-[#6B7C72]">Status</dt>
+                          <dt className="text-[11px] text-[#6B7C72]">{t('borrower.status')}</dt>
                           <dd className="mt-0.5 font-semibold text-[#1B4D3E]">
-                            {submittedApplication.reviewStatus}
+                            {translateStatus(submittedApplication.reviewStatus)}
                           </dd>
                         </div>
                       </dl>
@@ -1304,7 +1301,7 @@ export function BorrowerPortal({
                           className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B4D3E] px-5 py-2.5 text-sm font-semibold text-[#FAF8F4] transition-colors hover:bg-[#153D31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
                         >
                           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                          <span>Back to My Summary</span>
+                          <span>{t('borrower.backToSummary')}</span>
                         </button>
                         <button
                           type="button"
@@ -1314,7 +1311,7 @@ export function BorrowerPortal({
                           }}
                           className="rounded-xl border border-[#D8D0C1] bg-white px-4 py-2.5 text-sm font-semibold text-[#14221B] transition-colors hover:bg-[#FAF8F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
                         >
-                          Manage Consent
+                          {t('borrower.tabConsent')}
                         </button>
                       </div>
                     </motion.div>
@@ -1340,12 +1337,14 @@ export function BorrowerPortal({
                           <div className={isMobileFrame ? 'order-2 w-full' : 'min-w-0 flex-1'}>
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                               <span className="rounded-full bg-[#E7F0EC] px-3 py-1 font-semibold text-[#1B4D3E]">
-                                Your Financial Health · {getPlainReadinessLabel(assessment.readinessTier)}
+                                {t('borrower.healthTag', {
+                                  label: getPlainReadinessLabel(assessment.readinessTier),
+                                })}
                               </span>
                               <span className="rounded-full border border-[#E6DFD1] bg-[#FAF8F4] px-3 py-1 text-[#43554B]">
                                 {assessment.isCashHeavyProfile
-                                  ? 'Cash-First Business'
-                                  : 'Digital & Bank Verified'}
+                                  ? t('borrower.cashFirstBadge')
+                                  : t('borrower.digitalVerifiedBadge')}
                               </span>
                             </div>
 
@@ -1354,10 +1353,12 @@ export function BorrowerPortal({
                             </h2>
                             <p className="mt-1.5 text-xs leading-relaxed text-[#43554B] sm:text-sm">
                               {assessment.recommendedLoanAmount > 0
-                                ? `Based on your monthly cash flow, you can comfortably explore up to ${formatINR(
-                                    assessment.recommendedLoanAmount
-                                  )} over ${assessment.tenureMonths} months (${assessment.indicativeInterestRange}).`
-                                : 'Right now expenses meet or exceed income, so taking a loan would add pressure. Focus on building a positive monthly balance first.'}
+                                ? t('borrower.eligibleMsg', {
+                                    amount: formatINR(assessment.recommendedLoanAmount),
+                                    months: assessment.tenureMonths,
+                                    range: assessment.indicativeInterestRange,
+                                  })
+                                : t('borrower.deficitMsg')}
                             </p>
                           </div>
 
@@ -1365,7 +1366,7 @@ export function BorrowerPortal({
                             <StabilityGauge
                               score={assessment.stabilityScore}
                               tier={assessment.readinessTier}
-                              subtitle={`${assessment.readinessTier} Tier`}
+                              subtitle={getPlainReadinessLabel(assessment.readinessTier)}
                             />
                           </div>
                         </div>
@@ -1373,11 +1374,10 @@ export function BorrowerPortal({
                         {assessment.knockOutTriggered && (
                           <div className="mt-5 rounded-2xl border border-[#E2B5AF] bg-[#FDF1EF] p-4 text-xs text-[#6B241C]">
                             <p className="font-semibold text-[#A93B2F]">
-                              Protective Limit Active
+                              {t('borrower.protectiveLimitTitle')}
                             </p>
                             <p className="mt-1 leading-relaxed">
-                              To prevent repayment stress, our safety rules capped the suggested
-                              loan size until monthly cash flow or auto-debit history settles.
+                              {t('borrower.protectiveLimitDesc')}
                             </p>
                           </div>
                         )}
@@ -1391,37 +1391,37 @@ export function BorrowerPortal({
                       >
                         {/* 1. Your Financial Health */}
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
-                          <p className="text-xs font-medium text-[#5A6B61]">Your Financial Health</p>
+                          <p className="text-xs font-medium text-[#5A6B61]">{t('borrower.cardHealth')}</p>
                           <p className="mt-2 font-mono text-2xl font-bold text-[#1B4D3E] tabular-nums">
                             {assessment.stabilityScore}
                             <span className="text-sm font-normal text-[#6B7C72]"> / 100</span>
                           </p>
                           <p className="mt-1 text-xs text-[#43554B]">
-                            {getPlainReadinessLabel(assessment.readinessTier)} ({assessment.readinessTier})
+                            {getPlainReadinessLabel(assessment.readinessTier)}
                           </p>
                         </div>
 
                         {/* 2. Money Coming In */}
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
-                          <p className="text-xs font-medium text-[#5A6B61]">Money Coming In</p>
+                          <p className="text-xs font-medium text-[#5A6B61]">{t('borrower.cardMoneyIn')}</p>
                           <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
                             {formatINR(assessment.effectiveSignals.avgMonthlyInflow)}
                           </p>
-                          <p className="mt-1 text-xs text-[#43554B]">Average received each month</p>
+                          <p className="mt-1 text-xs text-[#43554B]">{t('borrower.cardMoneyInSub')}</p>
                         </div>
 
                         {/* 3. Money Going Out */}
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
-                          <p className="text-xs font-medium text-[#5A6B61]">Money Going Out</p>
+                          <p className="text-xs font-medium text-[#5A6B61]">{t('borrower.cardMoneyOut')}</p>
                           <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
                             {formatINR(assessment.effectiveSignals.avgMonthlyOutflow)}
                           </p>
-                          <p className="mt-1 text-xs text-[#43554B]">Average spent each month</p>
+                          <p className="mt-1 text-xs text-[#43554B]">{t('borrower.cardMoneyOutSub')}</p>
                         </div>
 
                         {/* 4. Money Left Each Month */}
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
-                          <p className="text-xs font-medium text-[#5A6B61]">Money Left Each Month</p>
+                          <p className="text-xs font-medium text-[#5A6B61]">{t('borrower.cardMoneyLeft')}</p>
                           <p
                             className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
                               assessment.monthlyNetSurplus > 0
@@ -1435,23 +1435,23 @@ export function BorrowerPortal({
                           </p>
                           <p className="mt-1 text-xs text-[#43554B]">
                             {assessment.monthlyNetSurplus > 0
-                              ? 'Available after monthly costs'
-                              : 'Costs exceed income right now'}
+                              ? t('borrower.cardMoneyLeftGood')
+                              : t('borrower.cardMoneyLeftDeficit')}
                           </p>
                         </div>
 
                         {/* 5. Estimated Repayment */}
                         <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 sm:p-5">
-                          <p className="text-xs font-medium text-[#5A6B61]">Estimated Repayment</p>
+                          <p className="text-xs font-medium text-[#5A6B61]">{t('borrower.cardEstRepayment')}</p>
                           <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
                             {assessment.recommendedLoanAmount === 0
                               ? '₹0'
                               : `${formatINR(assessment.estimatedMonthlyRepayment)}`}
-                            <span className="text-xs font-normal text-[#6B7C72]"> / mo</span>
+                            <span className="text-xs font-normal text-[#6B7C72]"> {t('common.perMonth')}</span>
                           </p>
                           <p className="mt-1 font-mono text-xs text-[#43554B] tabular-nums">
                             {assessment.recommendedLoanAmount === 0
-                              ? 'Not eligible right now'
+                              ? t('borrower.cardNotEligible')
                               : `${formatINR(assessment.periodicInstalment)} (${assessment.repaymentSchedule}) · ${assessment.tenureMonths}m`}
                           </p>
                         </div>
@@ -1459,20 +1459,22 @@ export function BorrowerPortal({
                         {/* 6. Your Loan Request */}
                         <div className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/45 p-4 sm:p-5">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-medium text-[#1B4D3E]">Your Loan Request</p>
+                            <p className="text-xs font-medium text-[#1B4D3E]">{t('borrower.cardYourRequest')}</p>
                             <button
                               type="button"
                               onClick={() => onStepChange('request')}
                               className="text-[11px] font-semibold text-[#1B4D3E] underline underline-offset-2 hover:text-[#14221B]"
                             >
-                              Edit
+                              {t('common.edit')}
                             </button>
                           </div>
                           <p className="mt-2 font-mono text-2xl font-bold text-[#14221B] tabular-nums">
                             {formatINR(requestedLoan)}
                           </p>
                           <p className="mt-1 font-mono text-xs text-[#1B4D3E] tabular-nums">
-                            Suggested safe limit: {formatINR(assessment.recommendedLoanAmount)}
+                            {t('borrower.cardSafeLimit', {
+                              amount: formatINR(assessment.recommendedLoanAmount),
+                            })}
                           </p>
                         </div>
                       </div>
@@ -1491,10 +1493,10 @@ export function BorrowerPortal({
                               id="what-this-means-heading"
                               className="font-display text-lg font-semibold text-[#14221B]"
                             >
-                              What This Means for You
+                              {t('borrower.whatThisMeansTitle')}
                             </h3>
                             <p className="text-xs text-[#5A6B61]">
-                              Plain-language reasons behind your financial health summary
+                              {t('borrower.whatThisMeansSub')}
                             </p>
                           </div>
                         </div>
@@ -1548,17 +1550,20 @@ export function BorrowerPortal({
                           <div className="min-w-0 space-y-1">
                             <p className="text-base font-semibold text-[#14221B]">
                               {submittedApplication
-                                ? `Shared with Partner Lender · Ref ${submittedApplication.referenceCode}`
-                                : 'Ready to share with a partner lender?'}
+                                ? t('borrower.sharedWithLender', {
+                                    ref: submittedApplication.referenceCode,
+                                  })
+                                : t('borrower.readyToShare')}
                             </p>
                             <p className="text-xs leading-relaxed text-[#2A3B32]">
                               {submittedApplication
-                                ? `Current status: ${submittedApplication.reviewStatus}. ${
+                                ? t(
                                     hasUnsyncedChanges
-                                      ? 'You changed your loan amount—send the updated request below.'
-                                      : 'Your summary is visible in the Lender Portal queue.'
-                                  }`
-                                : 'Sends only your summary numbers and suggested terms—never your raw bank statement.'}
+                                      ? 'borrower.sharedStatusHintUpdated'
+                                      : 'borrower.sharedStatusHintVisible',
+                                    { status: translateStatus(submittedApplication.reviewStatus) }
+                                  )
+                                : t('borrower.readyToShareDesc')}
                             </p>
                           </div>
 
@@ -1572,9 +1577,9 @@ export function BorrowerPortal({
                               <span>
                                 {submittedApplication
                                   ? hasUnsyncedChanges
-                                    ? 'Sync Updated Request'
-                                    : 'View Submission Receipt'
-                                  : 'Submit Assessment to Lender'}
+                                    ? t('borrower.syncUpdatedRequest')
+                                    : t('borrower.viewReceipt')
+                                  : t('borrower.submitAssessmentBtn')}
                               </span>
                             </button>
 
@@ -1585,7 +1590,7 @@ export function BorrowerPortal({
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8DDD2] bg-white px-4 py-3 text-xs font-semibold text-[#1B4D3E]"
                               >
                                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Manage Consent</span>
+                                <span>{t('borrower.tabConsent')}</span>
                               </button>
                             )}
                           </div>
@@ -1605,14 +1610,14 @@ export function BorrowerPortal({
                       <div>
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <h2 className="font-display text-xl font-semibold text-[#14221B]">
-                            Your Monthly Habits at a Glance
+                            {t('borrower.habitsTitle')}
                           </h2>
                           <span className="text-xs font-medium text-[#1B4D3E]">
                             {account.aaSourceLabel}
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-[#5A6B61]">
-                          These 5 summary points are computed in memory from your temporary snapshot.
+                          {t('borrower.habitsSub')}
                         </p>
 
                         <dl
@@ -1621,13 +1626,14 @@ export function BorrowerPortal({
                           }`}
                         >
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
-                            <dt className="text-[11px] text-[#5A6B61]">Customers paying via UPI</dt>
+                            <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricUpiPayers')}</dt>
                             <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
-                              {assessment.effectiveSignals.uniqueUpiPayersPerMonth} / mo
+                              {assessment.effectiveSignals.uniqueUpiPayersPerMonth}{' '}
+                              {t('common.perMonth')}
                             </dd>
                           </div>
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
-                            <dt className="text-[11px] text-[#5A6B61]">Missed auto-debits (6m)</dt>
+                            <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricMissedDebits')}</dt>
                             <dd
                               className={`mt-1 font-mono text-sm font-bold tabular-nums ${
                                 assessment.effectiveSignals.nachBounces6m > 2
@@ -1637,35 +1643,37 @@ export function BorrowerPortal({
                                     : 'text-[#1B4D3E]'
                               }`}
                             >
-                              {assessment.effectiveSignals.nachBounces6m} missed
+                              {t('borrower.metricMissedCount', {
+                                count: assessment.effectiveSignals.nachBounces6m,
+                              })}
                             </dd>
                           </div>
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
-                            <dt className="text-[11px] text-[#5A6B61]">Month-to-month swing</dt>
+                            <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricMonthlySwing')}</dt>
                             <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
                               {assessment.effectiveSignals.inflowOutflowCv <= 0.2
-                                ? 'Steady'
+                                ? t('borrower.swingSteady')
                                 : assessment.effectiveSignals.inflowOutflowCv <= 0.34
-                                  ? 'Moderate'
-                                  : 'Variable'}{' '}
+                                  ? t('borrower.swingModerate')
+                                  : t('borrower.swingVariable')}{' '}
                               ({assessment.effectiveSignals.inflowOutflowCv.toFixed(2)})
                             </dd>
                           </div>
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
-                            <dt className="text-[11px] text-[#5A6B61]">Account balance cushion</dt>
+                            <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricCushion')}</dt>
                             <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
                               {Math.round(assessment.effectiveSignals.minToAvgBalanceRatio * 100)}%
                               min/avg
                             </dd>
                           </div>
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
-                            <dt className="text-[11px] text-[#5A6B61]">Cash deposit regularity</dt>
+                            <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricCashReg')}</dt>
                             <dd className="mt-1 font-mono text-sm font-bold text-[#14221B] tabular-nums">
                               {assessment.effectiveSignals.cashDepositRegularity}/100
                             </dd>
                           </div>
                           <div className="rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] p-3.5">
-                            <dt className="text-[11px] text-[#5A6B61]">Left after repayment</dt>
+                            <dt className="text-[11px] text-[#5A6B61]">{t('borrower.metricLeftAfter')}</dt>
                             <dd className="mt-1 font-mono text-sm font-bold text-[#1B4D3E] tabular-nums">
                               {formatINR(assessment.remainingMonthlyBuffer)}/mo
                             </dd>
@@ -1681,7 +1689,7 @@ export function BorrowerPortal({
                         <div className="flex items-center gap-2">
                           <Sparkles className="h-4 w-4 text-[#1B4D3E]" aria-hidden="true" />
                           <h3 className="text-sm font-semibold text-[#14221B]">
-                            Helpful Ways to Strengthen Future Offers
+                            {t('borrower.improveTitle')}
                           </h3>
                         </div>
 
@@ -1717,16 +1725,16 @@ export function BorrowerPortal({
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <h2 className="font-display text-xl font-semibold tracking-tight text-[#14221B]">
-                            Manage Your Consent &amp; Privacy
+                            {t('borrower.privacyTitle')}
                           </h2>
                           <p className="mt-1 text-xs text-[#5A6B61]">
-                            You control your temporary 10-minute read-only sharing session.
+                            {t('borrower.privacySub')}
                           </p>
                         </div>
 
                         <div className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC] px-4 py-2 text-right">
                           <p className="text-[10px] font-semibold text-[#1B4D3E]">
-                            Session Expires In
+                            {t('borrower.sessionExpiresIn')}
                           </p>
                           <p className="font-mono text-lg font-bold text-[#14221B] tabular-nums">
                             {formatCountdown(remainingConsentSeconds)}
@@ -1744,41 +1752,41 @@ export function BorrowerPortal({
                         />
                         <div className="space-y-0.5">
                           <p className="text-xs font-semibold text-[#14221B]">
-                            Zero Raw Retention Active
+                            {t('borrower.zeroRetentionActive')}
                           </p>
                           <p className="text-xs leading-relaxed text-[#2A3B32]">
-                            Raw bank lines were discarded right after summarizing your 5 habits.
-                            Revoking consent ends this session immediately and withdraws any pending
-                            request from the lender queue.
+                            {t('borrower.zeroRetentionActiveDesc')}
                           </p>
                         </div>
                       </div>
 
                       <dl className="divide-y divide-[#EFEAE0] rounded-2xl border border-[#E6DFD1] bg-[#FAF8F4] px-4 text-xs">
                         <div className="flex items-center justify-between gap-2 py-3">
-                          <dt className="text-[#5A6B61]">Account Aggregator Handle</dt>
+                          <dt className="text-[#5A6B61]">{t('borrower.aaHandle')}</dt>
                           <dd className="font-mono font-semibold text-[#1B4D3E]">
                             {account.aaHandle}
                           </dd>
                         </div>
                         <div className="flex items-center justify-between gap-2 py-3">
-                          <dt className="text-[#5A6B61]">Linked Account</dt>
+                          <dt className="text-[#5A6B61]">{t('borrower.linkedAccount')}</dt>
                           <dd className="font-mono font-semibold text-[#14221B]">
                             {account.accountMask}
                           </dd>
                         </div>
                         <div className="flex items-center justify-between gap-2 py-3">
-                          <dt className="text-[#5A6B61]">Data Retention</dt>
+                          <dt className="text-[#5A6B61]">{t('borrower.dataRetentionLabel')}</dt>
                           <dd className="font-semibold text-[#1B4D3E]">
-                            Zero Raw Storage (Summary Only)
+                            {t('borrower.dataRetentionValue')}
                           </dd>
                         </div>
                         <div className="flex items-center justify-between gap-2 py-3">
-                          <dt className="text-[#5A6B61]">Partner Lender Sync</dt>
+                          <dt className="text-[#5A6B61]">{t('borrower.partnerSyncLabel')}</dt>
                           <dd className="font-semibold text-[#14221B]">
                             {submittedApplication
-                              ? `Submitted · Ref ${submittedApplication.referenceCode}`
-                              : 'Private preview only (not submitted)'}
+                              ? t('borrower.partnerSyncSubmitted', {
+                                  ref: submittedApplication.referenceCode,
+                                })
+                              : t('borrower.partnerSyncPrivate')}
                           </dd>
                         </div>
                       </dl>
@@ -1786,7 +1794,7 @@ export function BorrowerPortal({
                       {/* Update Requested Loan Amount Inline */}
                       <div className="border-t border-[#EFEAE0] pt-4">
                         <h3 className="text-xs font-semibold text-[#14221B]">
-                          Quickly Adjust Loan Request Amount
+                          {t('borrower.adjustAmountTitle')}
                         </h3>
                         <div className="mt-2.5 flex flex-wrap items-center gap-2">
                           {QUICK_LOAN_AMOUNTS.map((amount) => {
@@ -1811,14 +1819,14 @@ export function BorrowerPortal({
                             onClick={() => onStepChange('request')}
                             className="ml-auto text-xs font-semibold text-[#1B4D3E] hover:text-[#14221B]"
                           >
-                            Edit full loan request →
+                            {t('borrower.editFullRequest')}
                           </button>
                         </div>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6DFD1] pt-4">
                         <p className="text-xs text-[#5A6B61]">
-                          Need to stop sharing immediately? Revoke access anytime.
+                          {t('borrower.revokeNote')}
                         </p>
                         <button
                           type="button"
@@ -1826,7 +1834,7 @@ export function BorrowerPortal({
                           className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2B5AF] bg-[#FDF1EF] px-4 py-2.5 text-xs font-semibold text-[#A93B2F] transition-all duration-150 hover:bg-[#F9E2DE] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A93B2F]"
                         >
                           <ShieldOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          <span>Revoke Consent</span>
+                          <span>{t('borrower.revokeBtn')}</span>
                         </button>
                       </div>
                     </motion.div>

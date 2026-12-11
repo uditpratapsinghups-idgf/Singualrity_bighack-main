@@ -415,7 +415,11 @@ export function LenderEvaluator({
           <div className="rounded-2xl border border-[#EFEAE0] bg-[#FAF8F4] p-3.5 text-xs text-[#43554B]">
             <p className="font-semibold text-[#14221B]">{t('lender.indicativeRate')}</p>
             <p className="mt-1">
-              {activeAssessment.indicativeInterestRange} · {activeAssessment.tenureMonths} months ·{' '}
+              {activeAssessment.indicativeInterestRange.replace(
+                'p.a.',
+                t('lender.perYear')
+              )}{' '}
+              · {activeAssessment.tenureMonths} {t('lender.monthsUnit')} ·{' '}
               {activeAssessment.repaymentRationale}
             </p>
           </div>
@@ -749,7 +753,8 @@ export function LenderEvaluator({
                       </div>
                       <p className="mt-1 font-semibold text-[#14221B]">{rule.label}</p>
                       <p className="mt-0.5 text-[#43554B]">
-                        Threshold: {rule.threshold} · Observed: {rule.observed}
+                        {t('lender.thresholdLabel')}: {rule.threshold} ·{' '}
+                        {t('lender.observedLabel')}: {rule.observed}
                       </p>
                       <p className="mt-1 text-[#5A6B61]">{rule.actionTaken}</p>
                     </div>

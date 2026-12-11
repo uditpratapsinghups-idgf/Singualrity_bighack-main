@@ -81,7 +81,7 @@ export function HomeScreen({
       </div>
 
       {/* Primary Two-Path Choice Cards */}
-      <section aria-label="Choose your path">
+      <section aria-label={t('home.choosePathAria')}>
         <div
           className={`grid gap-4 ${
             isMobileFrame ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 md:gap-6'
@@ -204,7 +204,7 @@ export function HomeScreen({
 
       {/* Editorial Feature Pairing: Real Business Photography + Product Preview */}
       <section
-        aria-label="Product preview"
+        aria-label={t('home.productPreviewAria')}
         className={`overflow-hidden rounded-3xl border border-[#E6DFD1] bg-[#FFFDF9] ${
           isMobileFrame ? 'p-4 space-y-4' : 'grid grid-cols-1 items-center lg:grid-cols-12'
         }`}

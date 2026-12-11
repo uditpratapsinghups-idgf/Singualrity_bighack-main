@@ -79,7 +79,10 @@ export function StabilityGauge({ score, tier, subtitle }: StabilityGaugeProps) {
           viewBox="0 0 156 94"
           className="h-full w-full overflow-visible"
           role="img"
-          aria-label={`Financial health score ${clamped} out of 100, ${tier} tier`}
+          aria-label={t('charts.scoreAria', {
+            score: clamped,
+            tier: getPlainReadinessLabel(tier),
+          })}
         >
           <path
             d="M 20 78 A 58 58 0 0 1 136 78"
