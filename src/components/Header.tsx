@@ -72,12 +72,6 @@ const headerLayout = `
     width: 4.75rem;
   }
 
-  .fs-header__identity [role="status"] {
-    display: block;
-    width: 8.25rem;
-    text-align: center;
-  }
-
   .fs-header__role {
     display: flex;
     flex-wrap: nowrap;
@@ -100,8 +94,7 @@ const headerLayout = `
   }
 
   .fs-header__strip button > span,
-  .fs-header__role > .font-semibold,
-  .fs-header__identity [role="status"] {
+  .fs-header__role > .font-semibold {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -246,14 +239,6 @@ export function Header({
                 </button>
               )}
 
-              <span
-                role="status"
-                title={t('common.demoBadge')}
-                className="inline-flex items-center rounded-full border border-[#E2D4BC] bg-[#FBF2E6] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4F1D]"
-              >
-                {t('common.demoBadge')}
-              </span>
-
               <div className="fs-header__role min-w-0 items-center gap-1.5 text-xs text-[#5A6B61] md:inline-flex">
                 <span aria-hidden="true" className="text-[#D0C7B7]">
                   ·
@@ -336,8 +321,8 @@ export function Header({
                   title={t('common.desktop')}
                   aria-pressed={viewMode === 'desktop'}
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${viewMode === 'desktop'
-                      ? 'bg-white text-[#14221B] shadow-xs'
-                      : 'text-[#5A6B61] hover:text-[#14221B]'
+                    ? 'bg-white text-[#14221B] shadow-xs'
+                    : 'text-[#5A6B61] hover:text-[#14221B]'
                     }`}
                 >
                   <Monitor
@@ -353,8 +338,8 @@ export function Header({
                   title={t('common.mobile390')}
                   aria-pressed={viewMode === 'mobile'}
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${viewMode === 'mobile'
-                      ? 'bg-white text-[#14221B] shadow-xs'
-                      : 'text-[#5A6B61] hover:text-[#14221B]'
+                    ? 'bg-white text-[#14221B] shadow-xs'
+                    : 'text-[#5A6B61] hover:text-[#14221B]'
                     }`}
                 >
                   <Smartphone

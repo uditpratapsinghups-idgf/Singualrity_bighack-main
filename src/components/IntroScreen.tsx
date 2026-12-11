@@ -113,20 +113,14 @@ export function IntroScreen({
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       style={{ touchAction: 'pan-y' }}
-      className={`relative flex flex-col justify-between bg-[#FAF8F4] text-[#14221B] ${
-        isMobileFrame
+      className={`relative flex flex-col justify-between bg-[#FAF8F4] text-[#14221B] ${isMobileFrame
           ? 'min-h-full px-4 py-4'
           : 'min-h-[100dvh] px-5 py-6 sm:px-8 lg:px-12'
-      }`}
+        }`}
     >
       {/* Top Editorial Header */}
       <header className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <BrandMark size={isMobileFrame ? 'sm' : 'md'} />
-          <span className="inline-flex items-center rounded-full border border-[#E2D4BC] bg-[#FBF2E6] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A4F1D]">
-            {t('common.demoBadge')}
-          </span>
-        </div>
+        <BrandMark size={isMobileFrame ? 'sm' : 'md'} />
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Desktop / Mobile Preview Toggle */}
@@ -139,11 +133,10 @@ export function IntroScreen({
               type="button"
               onClick={() => onViewModeChange('desktop')}
               aria-pressed={viewMode === 'desktop'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-                viewMode === 'desktop'
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${viewMode === 'desktop'
                   ? 'bg-white text-[#14221B] shadow-xs'
                   : 'text-[#5A6B61] hover:text-[#14221B]'
-              }`}
+                }`}
             >
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('common.desktop')}</span>
@@ -152,11 +145,10 @@ export function IntroScreen({
               type="button"
               onClick={() => onViewModeChange('mobile')}
               aria-pressed={viewMode === 'mobile'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-                viewMode === 'mobile'
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${viewMode === 'mobile'
                   ? 'bg-white text-[#14221B] shadow-xs'
                   : 'text-[#5A6B61] hover:text-[#14221B]'
-              }`}
+                }`}
             >
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t('common.mobile')}</span>
@@ -178,11 +170,10 @@ export function IntroScreen({
 
       {/* Center Hero Composition */}
       <div
-        className={`mx-auto my-auto grid w-full max-w-[1240px] items-center ${
-          isMobileFrame
+        className={`mx-auto my-auto grid w-full max-w-[1240px] items-center ${isMobileFrame
             ? 'grid-cols-1 gap-5 py-5'
             : 'grid-cols-1 gap-10 py-8 lg:grid-cols-12 lg:gap-12 lg:py-10'
-        }`}
+          }`}
       >
         {/* Editorial Copy & Primary Action */}
         <motion.div
@@ -197,19 +188,17 @@ export function IntroScreen({
           </div>
 
           <h1
-            className={`font-display font-semibold tracking-tight text-[#14221B] text-balance ${
-              isMobileFrame
+            className={`font-display font-semibold tracking-tight text-[#14221B] text-balance ${isMobileFrame
                 ? 'text-[30px] leading-[1.12]'
                 : 'text-4xl leading-[1.08] sm:text-5xl lg:text-[54px]'
-            }`}
+              }`}
           >
             {t('intro.headline')}
           </h1>
 
           <p
-            className={`max-w-xl leading-relaxed text-[#43554B] ${
-              isMobileFrame ? 'text-sm' : 'text-base sm:text-lg'
-            }`}
+            className={`max-w-xl leading-relaxed text-[#43554B] ${isMobileFrame ? 'text-sm' : 'text-base sm:text-lg'
+              }`}
           >
             {t('intro.supporting')}
           </p>
@@ -218,9 +207,8 @@ export function IntroScreen({
             <button
               type="button"
               onClick={triggerExplore}
-              className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F4] ${
-                isMobileFrame ? 'w-full px-5 py-3 text-sm' : 'px-6 py-3.5 text-sm sm:text-base'
-              }`}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F4] ${isMobileFrame ? 'w-full px-5 py-3 text-sm' : 'px-6 py-3.5 text-sm sm:text-base'
+                }`}
             >
               <span>{t('intro.getStarted')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -228,9 +216,8 @@ export function IntroScreen({
           </div>
 
           <div
-            className={`flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#E6DFD1] pt-4 text-xs text-[#5A6B61] ${
-              isMobileFrame ? 'text-[11px]' : ''
-            }`}
+            className={`flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#E6DFD1] pt-4 text-xs text-[#5A6B61] ${isMobileFrame ? 'text-[11px]' : ''
+              }`}
           >
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-[#1B4D3E]" aria-hidden="true" />
@@ -255,16 +242,14 @@ export function IntroScreen({
           className={isMobileFrame ? 'relative' : 'relative lg:col-span-6'}
         >
           <div
-            className={`relative overflow-hidden border border-[#E6DFD1] bg-[#F4EFE6] shadow-[0_22px_50px_-28px_rgba(20,34,27,0.28)] ${
-              isMobileFrame ? 'rounded-2xl' : 'rounded-[28px]'
-            }`}
+            className={`relative overflow-hidden border border-[#E6DFD1] bg-[#F4EFE6] shadow-[0_22px_50px_-28px_rgba(20,34,27,0.28)] ${isMobileFrame ? 'rounded-2xl' : 'rounded-[28px]'
+              }`}
           >
             <img
               src="/images/freelancer-founder.jpg"
               alt={t('intro.imageAlt')}
-              className={`w-full object-cover object-top ${
-                isMobileFrame ? 'h-[260px]' : 'h-[380px] sm:h-[440px] lg:h-[500px]'
-              }`}
+              className={`w-full object-cover object-top ${isMobileFrame ? 'h-[260px]' : 'h-[380px] sm:h-[440px] lg:h-[500px]'
+                }`}
               loading="eager"
             />
             <div
@@ -274,9 +259,8 @@ export function IntroScreen({
 
             {/* Integrated Financial Interface Element */}
             <div
-              className={`absolute inset-x-3 bottom-3 rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9]/95 backdrop-blur-md ${
-                isMobileFrame ? 'p-3' : 'inset-x-5 bottom-5 p-4 sm:p-5'
-              }`}
+              className={`absolute inset-x-3 bottom-3 rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9]/95 backdrop-blur-md ${isMobileFrame ? 'p-3' : 'inset-x-5 bottom-5 p-4 sm:p-5'
+                }`}
             >
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -284,9 +268,8 @@ export function IntroScreen({
                     {t('intro.snapshotEyebrow')}
                   </p>
                   <p
-                    className={`font-semibold text-[#14221B] ${
-                      isMobileFrame ? 'text-sm' : 'text-base'
-                    }`}
+                    className={`font-semibold text-[#14221B] ${isMobileFrame ? 'text-sm' : 'text-base'
+                      }`}
                   >
                     {t('intro.snapshotTitle')}
                   </p>

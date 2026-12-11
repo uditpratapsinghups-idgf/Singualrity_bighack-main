@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Briefcase, CheckCircle2, Lock, ShieldCheck, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Briefcase, CheckCircle2, Lock, Store } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 
@@ -275,10 +275,6 @@ export function HomeScreen({
             <span className="inline-flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-[#1B4D3E]" aria-hidden="true" />
               {t('home.trustReadOnly')}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#1B4D3E]" aria-hidden="true" />
-              {t('home.trustDemo')}
             </span>
           </div>
         </div>

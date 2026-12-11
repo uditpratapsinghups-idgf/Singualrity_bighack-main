@@ -1007,19 +1007,14 @@ export function BorrowerPortal({
                     </ul>
                   </div>
                 ) : !aaOtpSent ? (
-                  <div className="space-y-2.5">
-                    <button
-                      type="button"
-                      onClick={handleSendAaOtp}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-3 text-sm font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
-                    >
-                      <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{t('borrower.sendOtp', { mobile: formattedMobile })}</span>
-                    </button>
-                    <p className="text-center text-[11px] text-[#5A6B61]">
-                      {t('borrower.otpDemoNotice')}
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSendAaOtp}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-3 text-sm font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
+                  >
+                    <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{t('borrower.sendOtp', { mobile: formattedMobile })}</span>
+                  </button>
                 ) : (
                   <motion.form
                     initial={{ opacity: 0, y: 8 }}
