@@ -1379,7 +1379,7 @@ export function BorrowerPortal({
                             <StabilityGauge
                               score={displayScore(assessment)}
                               tier={assessment.readinessTier}
-                              subtitle={getPlainReadinessLabel(assessment.readinessTier)}
+                              subtitle="ACRIS Score"
                             />
                           </div>
                         </div>
