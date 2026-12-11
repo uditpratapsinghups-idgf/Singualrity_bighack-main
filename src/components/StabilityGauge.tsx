@@ -1,34 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { ReadinessTier } from '../types/credit';
 
 interface StabilityGaugeProps {
   score: number;
   tier: ReadinessTier;
+  subtitle?: string;
 }
 
 const TIER_STYLES: Record<
   ReadinessTier,
-  { stroke: string; textClass: string; descriptor: string }
+  { stroke: string; textClass: string; descriptor: string; plainLabel: string }
 > = {
   Strong: {
-    stroke: '#047857', // emerald-700
-    textClass: 'text-emerald-700',
-    descriptor: 'Consistent cash inflows and comfortable expense coverage',
+    stroke: '#1B4D3E',
+    textClass: 'text-[#1B4D3E]',
+    plainLabel: 'Strong Financial Health',
+    descriptor: 'Steady incoming money and a comfortable monthly cushion.',
   },
   Moderate: {
-    stroke: '#0f766e', // teal-700
-    textClass: 'text-teal-700',
-    descriptor: 'Bankable cash-flow rhythm with manageable variability',
+    stroke: '#3A7D68',
+    textClass: 'text-[#256350]',
+    plainLabel: 'Steady Financial Health',
+    descriptor: 'Reliable income rhythm with manageable month-to-month swings.',
   },
   Watchlist: {
-    stroke: '#b45309', // amber-700
-    textClass: 'text-amber-700',
-    descriptor: 'Thin surplus cushion or elevated volatility — starter tranche advised',
+    stroke: '#B96B2B',
+    textClass: 'text-[#B96B2B]',
+    plainLabel: 'Needs Care',
+    descriptor: 'Tighter monthly cushion or payment dips — a smaller starter loan is safer.',
   },
 };
 
-export function StabilityGauge({ score, tier }: StabilityGaugeProps) {
+export function StabilityGauge({ score, tier, subtitle }: StabilityGaugeProps) {
+  const { t } = useTranslation();
   const clamped = Math.max(0, Math.min(100, score));
   const [displayScore, setDisplayScore] = useState<number>(0);
   const previousRef = useRef<number>(0);
@@ -67,17 +74,17 @@ export function StabilityGauge({ score, tier }: StabilityGaugeProps) {
 
   return (
     <div className="flex flex-col items-center">
-      <div className="relative h-[94px] w-[156px]">
+      <div className="relative h-[98px] w-[164px]">
         <svg
           viewBox="0 0 156 94"
           className="h-full w-full overflow-visible"
           role="img"
-          aria-label={`Stability score ${clamped} out of 100, readiness tier ${tier}`}
+          aria-label={`Financial health score ${clamped} out of 100, ${tier} tier`}
         >
           <path
             d="M 20 78 A 58 58 0 0 1 136 78"
             fill="none"
-            stroke="#e2e8f0"
+            stroke="#E6DFD1"
             strokeWidth="11"
             strokeLinecap="round"
           />
@@ -95,15 +102,15 @@ export function StabilityGauge({ score, tier }: StabilityGaugeProps) {
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center">
           <div className="flex items-baseline gap-0.5">
-            <span className="font-mono text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+            <span className="font-mono text-3xl font-bold tracking-tight text-[#14221B] tabular-nums">
               {displayScore}
             </span>
-            <span className="font-mono text-xs font-medium text-slate-400 tabular-nums">
+            <span className="font-mono text-xs font-medium text-[#6B7C72] tabular-nums">
               /100
             </span>
           </div>
           <span className={`text-xs font-semibold ${style.textClass}`}>
-            {tier} Readiness
+            {subtitle ?? getPlainReadinessLabel(tier)}
           </span>
         </div>
       </div>
@@ -113,4 +120,10 @@ export function StabilityGauge({ score, tier }: StabilityGaugeProps) {
 
 export function getReadinessDescriptor(tier: ReadinessTier): string {
   return TIER_STYLES[tier].descriptor;
+}
+
+export function getPlainReadinessLabel(tier: ReadinessTier): string {
+  if (tier === 'Strong') return i18n.t('charts.strongHealth');
+  if (tier === 'Moderate') return i18n.t('charts.steadyHealth');
+  return i18n.t('charts.needsCare');
 }

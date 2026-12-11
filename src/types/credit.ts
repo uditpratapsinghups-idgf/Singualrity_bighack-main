@@ -2,7 +2,7 @@ export type ViewMode = 'desktop' | 'mobile';
 
 export type RoleMode = 'borrower' | 'lender';
 
-export type AppRoute = 'landing' | 'borrower' | 'lender';
+export type AppRoute = 'intro' | 'home' | 'borrower' | 'lender';
 
 export type BorrowerStep = 'login' | 'request' | 'consent' | 'dashboard';
 

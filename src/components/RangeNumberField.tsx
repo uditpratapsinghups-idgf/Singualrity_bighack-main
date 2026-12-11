@@ -54,15 +54,15 @@ export function RangeNumberField({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <label htmlFor={`${id}-input`} className="block text-sm font-medium text-slate-800">
+          <label htmlFor={`${id}-input`} className="block text-sm font-medium text-[#14221B]">
             {label}
           </label>
-          {helperText && <p className="text-xs text-slate-500">{helperText}</p>}
+          {helperText && <p className="text-xs text-[#5A6B61]">{helperText}</p>}
         </div>
 
-        <div className="flex shrink-0 items-center rounded-md border border-slate-300 bg-white px-2.5 py-1.5 focus-within:border-teal-700 focus-within:ring-2 focus-within:ring-teal-600/20">
+        <div className="flex shrink-0 items-center rounded-lg border border-[#D8D0C1] bg-white px-2.5 py-1.5 focus-within:border-[#1B4D3E] focus-within:ring-2 focus-within:ring-[#1B4D3E]/20">
           {prefix && (
-            <span className="mr-1 font-mono text-xs font-medium text-slate-500 select-none">
+            <span className="mr-1 font-mono text-xs font-medium text-[#6B7C72] select-none">
               {prefix}
             </span>
           )}
@@ -75,10 +75,10 @@ export function RangeNumberField({
             value={value}
             onChange={handleNumberChange}
             onBlur={handleNumberBlur}
-            className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-slate-900 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-[#14221B] tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           {suffix && (
-            <span className="ml-1 font-mono text-xs font-medium text-slate-500 select-none">
+            <span className="ml-1 font-mono text-xs font-medium text-[#6B7C72] select-none">
               {suffix}
             </span>
           )}
@@ -97,14 +97,14 @@ export function RangeNumberField({
           onChange={(e) => onChange(Number(e.target.value))}
           className="credit-slider w-full"
           style={{
-            background: `linear-gradient(to right, #0f766e 0%, #0f766e ${fillPercent}%, #e2e8f0 ${fillPercent}%, #e2e8f0 100%)`,
+            background: `linear-gradient(to right, #1B4D3E 0%, #1B4D3E ${fillPercent}%, #E6DFD1 ${fillPercent}%, #E6DFD1 100%)`,
             borderRadius: '9999px',
             height: '6px',
           }}
         />
       </div>
 
-      <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+      <div className="flex items-center justify-between font-mono text-[11px] text-[#6B7C72] tabular-nums">
         <span>{minLabel ?? `${prefix ?? ''}${formatIndianNumber(min)}${suffix ?? ''}`}</span>
         <span>{maxLabel ?? `${prefix ?? ''}${formatIndianNumber(max)}${suffix ?? ''}`}</span>
       </div>
