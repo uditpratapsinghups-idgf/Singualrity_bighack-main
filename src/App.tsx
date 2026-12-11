@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { useTranslation } from 'react-i18next';
 import { BorrowerPortal } from './components/BorrowerPortal';
 import { Header } from './components/Header';
-import { HomeScreen } from './components/HomeScreen';
-import { IntroScreen } from './components/IntroScreen';
+import { LandingScreen } from './components/LandingScreen';
 import { LenderPortal } from './components/LenderPortal';
 import { ToastContainer } from './components/ToastContainer';
 import {
   createSyntheticBorrowerAccount,
   INITIAL_LENDER_QUEUE,
 } from './data/msmeProfiles';
-import { useAppNavigation } from './hooks/useAppNavigation';
 import {
+  AppRoute,
   BorrowerAccountProfile,
   BorrowerStep,
+  LenderStep,
   LoanApplication,
   RepaymentSchedule,
   ToastItem,
@@ -37,19 +36,12 @@ function normalizeMobile(mobile?: string): string {
 }
 
 export default function App() {
-  const { t } = useTranslation();
+  // App-wide navigation & viewport frame
+  const [route, setRoute] = useState<AppRoute>('landing');
   const [viewMode, setViewMode] = useState<ViewMode>('desktop');
 
-  // Centralized navigation & browser history synchronization
-  const {
-    location,
-    canGoBack,
-    backLabel,
-    navigate,
-    goBack,
-  } = useAppNavigation(INITIAL_LENDER_QUEUE[0].id);
-
-  // Borrower multi-step isolated state (preserved across Back navigation & role switches)
+  // Borrower multi-step isolated state (dynamically created account, zero hardcoded store)
+  const [borrowerStep, setBorrowerStep] = useState<BorrowerStep>('login');
   const [borrowerAccount, setBorrowerAccount] = useState<BorrowerAccountProfile | null>(null);
   const [requestedLoan, setRequestedLoan] = useState<number>(100000);
   const [preferredRepaymentSchedule, setPreferredRepaymentSchedule] =
@@ -57,10 +49,14 @@ export default function App() {
   const [consentGrantedAtMs, setConsentGrantedAtMs] = useState<number | null>(null);
 
   // Lender multi-screen state
+  const [lenderStep, setLenderStep] = useState<LenderStep>('login');
   const [lenderPartnerId, setLenderPartnerId] = useState<string>('');
   const [isLenderAuthenticated, setIsLenderAuthenticated] = useState<boolean>(false);
   const [applications, setApplications] = useState<LoanApplication[]>(
     INITIAL_LENDER_QUEUE
+  );
+  const [selectedApplicationId, setSelectedApplicationId] = useState<string>(
+    INITIAL_LENDER_QUEUE[0].id
   );
 
   // Toast notifications
@@ -129,17 +125,6 @@ export default function App() {
 
   const isBorrowerAuthenticated = borrowerAccount !== null;
 
-  // Protected route guards: never display unauthorized borrower/lender content on Back/Forward
-  const effectiveBorrowerStep: BorrowerStep = !isBorrowerAuthenticated
-    ? 'login'
-    : location.borrowerStep;
-
-  const effectiveLenderStep = !isLenderAuthenticated ? 'login' : location.lenderStep;
-
-  const submittedBorrowerApp = useMemo(
-    () => applications.find((app) => app.id === BORROWER_CONSENT_APP_ID) ?? null,
-    [applications]
-  );
   const submittedBorrowerApp = useMemo(() => {
     if (!borrowerAccount) return null;
     const targetMobile = normalizeMobile(borrowerAccount.mobileNumber);
@@ -162,86 +147,63 @@ export default function App() {
   );
 
   // Navigation handlers
-  const handleEnterHomeFromIntro = () => {
-    navigate({ route: 'home' });
-  };
-
-  const handleBackToIntro = () => {
-    if (canGoBack) {
-      goBack();
-    } else {
-      navigate({ route: 'intro' });
-    }
-  };
-
   const handleGoHome = () => {
-    navigate({ route: 'home' });
+    setRoute('landing');
   };
 
   const handleOpenBorrowerPortal = () => {
+    setRoute('borrower');
     if (!isBorrowerAuthenticated) {
-      navigate({ route: 'borrower', borrowerStep: 'login' });
+      setBorrowerStep('login');
     } else if (consentGrantedAtMs !== null) {
-      navigate({ route: 'borrower', borrowerStep: 'dashboard' });
-    } else {
-      navigate({ route: 'borrower', borrowerStep: location.borrowerStep });
+      setBorrowerStep('dashboard');
     }
   };
 
   const handleOpenLenderPortal = () => {
+    setRoute('lender');
     if (!isLenderAuthenticated) {
-      navigate({ route: 'lender', lenderStep: 'login' });
-    } else {
-      navigate({
-        route: 'lender',
-        lenderStep: location.lenderStep === 'login' ? 'queue' : location.lenderStep,
-      });
+      setLenderStep('login');
+    } else if (lenderStep === 'login') {
+      setLenderStep('queue');
     }
   };
 
   const handleSwitchRole = () => {
-    if (location.route === 'borrower') {
-      const targetStep = !isLenderAuthenticated
-        ? 'login'
-        : location.lenderStep === 'login'
-          ? 'queue'
-          : location.lenderStep;
-      navigate({ route: 'lender', lenderStep: targetStep });
-      pushToast(t('toasts.switchedLenderTitle'), t('toasts.switchedLenderDesc'), 'info');
+    if (route === 'borrower') {
+      setRoute('lender');
+      if (!isLenderAuthenticated) {
+        setLenderStep('login');
+      } else if (lenderStep === 'login') {
+        setLenderStep('queue');
+      }
+      pushToast('Switched to Lender Portal', 'NBFC / FIU Partner underwriting desk active.', 'info');
     } else {
-      const targetStep: BorrowerStep = !isBorrowerAuthenticated
-        ? 'login'
-        : consentGrantedAtMs !== null
-          ? 'dashboard'
-          : location.borrowerStep;
-      navigate({ route: 'borrower', borrowerStep: targetStep });
-      pushToast(t('toasts.switchedBorrowerTitle'), t('toasts.switchedBorrowerDesc'), 'info');
+      setRoute('borrower');
+      if (!isBorrowerAuthenticated) {
+        setBorrowerStep('login');
+      }
+      pushToast('Switched to Borrower Portal', 'Private single-applicant workspace active.', 'info');
     }
   };
 
   const handleLogout = () => {
-    if (location.route === 'borrower') {
+    if (route === 'borrower') {
       setBorrowerAccount(null);
       setConsentGrantedAtMs(null);
-      navigate({ route: 'home', borrowerStep: 'login' }, { replace: true });
-      pushToast(t('toasts.loggedOutTitle'), t('toasts.loggedOutBorrower'), 'info');
-    } else if (location.route === 'lender') {
+      setBorrowerStep('login');
+      setRoute('landing');
+      pushToast('Logged Out', 'Borrower session ended securely.', 'info');
+    } else if (route === 'lender') {
       setIsLenderAuthenticated(false);
       setLenderPartnerId('');
-      navigate({ route: 'home', lenderStep: 'login' }, { replace: true });
-      pushToast(t('toasts.loggedOutTitle'), t('toasts.loggedOutLender'), 'info');
+      setLenderStep('login');
+      setRoute('landing');
+      pushToast('Logged Out', 'FIU Partner underwriting session closed.', 'info');
     }
   };
 
   // Borrower flow handlers
-  const handleBorrowerStepChange = (step: BorrowerStep) => {
-    if (!isBorrowerAuthenticated && step !== 'login') {
-      navigate({ route: 'borrower', borrowerStep: 'login' });
-      return;
-    }
-    navigate({ route: 'borrower', borrowerStep: step });
-  };
-
   const handleCreateBorrowerAccount = (businessName: string, mobileNumber: string) => {
     const previousMobile = borrowerAccount?.mobileNumber;
     const nextAccount = createSyntheticBorrowerAccount(businessName, mobileNumber);
@@ -252,31 +214,28 @@ export default function App() {
       setConsentGrantedAtMs(null);
     }
 
-    navigate({ route: 'borrower', borrowerStep: 'request' });
+    setBorrowerStep('request');
     pushToast(
-      t('toasts.accountReadyTitle'),
-      t('toasts.accountReadyDesc', {
-        name: nextAccount.businessName,
-        handle: nextAccount.aaHandle,
-      }),
+      'Borrower Account Ready',
+      `${nextAccount.businessName} linked to ${nextAccount.aaHandle} (Synthetic Data).`,
       'success'
     );
   };
 
   const handleNotifyAaOtpSent = (formattedMobile: string, isResend: boolean) => {
     pushToast(
-      isResend ? t('toasts.otpResentTitle') : t('toasts.otpSentTitle'),
-      t('toasts.otpDesc', { mobile: formattedMobile }),
+      isResend ? 'Simulated AA OTP Resent' : 'Simulated AA OTP Sent',
+      `Enter any 6-digit code sent to +91 ${formattedMobile} to grant 10-min consent.`,
       'info'
     );
   };
 
   const handleConsentApproved = () => {
     setConsentGrantedAtMs(Date.now());
-    navigate({ route: 'borrower', borrowerStep: 'dashboard' });
+    setBorrowerStep('dashboard');
     pushToast(
-      t('toasts.consentGrantedTitle'),
-      t('toasts.consentGrantedDesc'),
+      'Consent Granted',
+      '10-min read-only RBI AA session active. Raw bank statement discarded.',
       'success'
     );
   };
@@ -284,46 +243,6 @@ export default function App() {
   const handleSubmitToPartnerLender = async () => {
     if (!borrowerAccount) return;
     const timestamp = `Today, ${formatCurrentTime()}`;
-    const isUpdate = Boolean(submittedBorrowerApp);
-    const refCode = `AA-${borrowerAccount.mobileNumber.slice(-4)}`;
-
-    setApplications((prev) => {
-      const existing = prev.find((app) => app.id === BORROWER_CONSENT_APP_ID);
-      const record: LoanApplication = {
-        id: BORROWER_CONSENT_APP_ID,
-        referenceCode: refCode,
-        profileId: 'borrower-personal',
-        businessName: borrowerAccount.businessName,
-        businessType: borrowerAccount.businessType,
-        accountMask: borrowerAccount.accountMask,
-        aaHandle: borrowerAccount.aaHandle,
-        mobileNumber: borrowerAccount.mobileNumber,
-        location: borrowerAccount.location,
-        sectorNote: borrowerAccount.sectorNote,
-        aaSourceLabel: borrowerAccount.aaSourceLabel,
-        source: 'borrower-consent',
-        consentGrantedAt: timestamp,
-        reviewStatus: existing ? existing.reviewStatus : 'Pending Review',
-        requestedLoan,
-        preferredRepaymentSchedule,
-        signals: { ...borrowerAccount.signals },
-      };
-
-      const others = prev.filter((app) => app.id !== BORROWER_CONSENT_APP_ID);
-      return [record, ...others];
-    });
-
-    navigate({ selectedApplicationId: BORROWER_CONSENT_APP_ID }, { replace: true });
-
-    pushToast(
-      isUpdate ? t('toasts.appUpdatedTitle') : t('toasts.appSubmittedTitle'),
-      t('toasts.appSubmittedDesc', {
-        name: borrowerAccount.businessName,
-        ref: refCode,
-        amount: formatINR(requestedLoan),
-      }),
-      'success'
-    );
     const refCode = `AA-${normalizeMobile(borrowerAccount.mobileNumber).slice(-4)}`;
 
     const payload = {
@@ -385,14 +304,6 @@ export default function App() {
   const handleRevokeConsent = () => {
     const revokedAppId = submittedBorrowerApp?.id;
     setConsentGrantedAtMs(null);
-    navigate({ route: 'borrower', borrowerStep: 'consent' });
-    setApplications((prev) => {
-      const remaining = prev.filter((app) => app.id !== BORROWER_CONSENT_APP_ID);
-      if (location.selectedApplicationId === BORROWER_CONSENT_APP_ID && remaining.length > 0) {
-        navigate({ selectedApplicationId: remaining[0].id }, { replace: true });
-      }
-      return remaining;
-    });
     setBorrowerStep('consent');
     if (revokedAppId) {
       setApplications((prev) => {
@@ -404,8 +315,8 @@ export default function App() {
       });
     }
     pushToast(
-      t('toasts.consentRevokedTitle'),
-      t('toasts.consentRevokedDesc'),
+      'Consent Revoked',
+      'Read-only RBI AA session terminated and in-memory ratios cleared.',
       'warning'
     );
   };
@@ -414,24 +325,17 @@ export default function App() {
   const handleLenderAuthenticated = (partnerId: string) => {
     setLenderPartnerId(partnerId);
     setIsLenderAuthenticated(true);
-    navigate({ route: 'lender', lenderStep: 'queue' });
+    setLenderStep('queue');
     pushToast(
-      t('toasts.lenderSignedInTitle'),
-      t('toasts.lenderSignedInDesc', { partnerId }),
+      'Signed In as FIU Partner',
+      `Connected to underwriting desk (${partnerId}).`,
       'success'
     );
   };
 
   const handleOpenApplication = (appId: string) => {
-    navigate({
-      route: 'lender',
-      lenderStep: 'workspace',
-      selectedApplicationId: appId,
-    });
-  };
-
-  const handleBackToQueue = () => {
-    navigate({ route: 'lender', lenderStep: 'queue' });
+    setSelectedApplicationId(appId);
+    setLenderStep('workspace');
   };
 
   const handleReviewStatusChange = async (appId: string, status: UnderwriterStatus) => {
@@ -440,14 +344,6 @@ export default function App() {
 
     setApplications((prev) =>
       prev.map((app) => (app.id === appId ? { ...app, reviewStatus: status } : app))
-    );
-    pushToast(
-      t('toasts.decisionSavedTitle'),
-      t('toasts.decisionSavedDesc', {
-        name: target ? target.businessName : t('common.borrower'),
-        status,
-      }),
-      status === 'Watchlist Hold' ? 'warning' : 'success'
     );
 
     try {
@@ -486,25 +382,23 @@ export default function App() {
   };
 
   const isMobileFrame = viewMode === 'mobile';
-  const route = location.route;
 
-  const portalScreens = (
+  const screenContent = (
     <AnimatePresence mode="wait">
-      {route === 'home' && (
+      {route === 'landing' && (
         <motion.div
-          key="screen-home"
-          initial={{ opacity: 0, y: 24 }}
+          key="screen-landing"
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -16 }}
-          transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
-          <HomeScreen
+          <LandingScreen
             isMobileFrame={isMobileFrame}
             isBorrowerAuthenticated={isBorrowerAuthenticated}
             isLenderAuthenticated={isLenderAuthenticated}
             queueCount={applications.length}
             hasBorrowerSubmission={submittedBorrowerApp !== null}
-            onBackToIntro={handleBackToIntro}
             onSelectBorrower={handleOpenBorrowerPortal}
             onSelectLender={handleOpenLenderPortal}
           />
@@ -513,14 +407,14 @@ export default function App() {
 
       {route === 'borrower' && (
         <motion.div
-          key={`screen-borrower-${effectiveBorrowerStep}`}
+          key="screen-borrower"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
           <BorrowerPortal
-            step={effectiveBorrowerStep}
+            step={borrowerStep}
             account={borrowerAccount}
             requestedLoan={requestedLoan}
             preferredRepaymentSchedule={preferredRepaymentSchedule}
@@ -528,7 +422,7 @@ export default function App() {
             submittedApplication={submittedBorrowerApp}
             hasUnsyncedChanges={hasUnsyncedChanges}
             isMobileFrame={isMobileFrame}
-            onStepChange={handleBorrowerStepChange}
+            onStepChange={setBorrowerStep}
             onCreateBorrowerAccount={handleCreateBorrowerAccount}
             onRequestedLoanChange={setRequestedLoan}
             onPreferredScheduleChange={setPreferredRepaymentSchedule}
@@ -542,21 +436,21 @@ export default function App() {
 
       {route === 'lender' && (
         <motion.div
-          key={`screen-lender-${effectiveLenderStep}`}
+          key="screen-lender"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
           <LenderPortal
-            step={effectiveLenderStep}
+            step={lenderStep}
             partnerId={lenderPartnerId}
             applications={applications}
-            selectedApplicationId={location.selectedApplicationId}
+            selectedApplicationId={selectedApplicationId}
             isMobileFrame={isMobileFrame}
             onAuthenticated={handleLenderAuthenticated}
             onOpenApplication={handleOpenApplication}
-            onBackToQueue={handleBackToQueue}
+            onBackToQueue={() => setLenderStep('queue')}
             onReviewStatusChange={handleReviewStatusChange}
           />
         </motion.div>
@@ -564,90 +458,53 @@ export default function App() {
     </AnimatePresence>
   );
 
-  // Full-screen Desktop Intro Slide (Finova opening presentation)
-  if (route === 'intro' && !isMobileFrame) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <div className="min-h-screen bg-[#FAF8F4] text-[#14221B]">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key="screen-intro-desktop"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -36 }}
-              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <IntroScreen
-                isMobileFrame={false}
-                viewMode={viewMode}
-                onViewModeChange={setViewMode}
-                onExplore={handleEnterHomeFromIntro}
-              />
-            </motion.div>
-          </AnimatePresence>
-          <ToastContainer toasts={toasts} isMobileFrame={false} onDismiss={dismissToast} />
-        </div>
-      </MotionConfig>
-    );
-  }
-
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-[#FAF8F4] text-[#14221B]">
-        {route !== 'intro' && (
-          <Header
-            route={route}
-            viewMode={viewMode}
-            canGoBack={canGoBack}
-            backLabel={backLabel}
-            isBorrowerAuthenticated={isBorrowerAuthenticated}
-            isLenderAuthenticated={isLenderAuthenticated}
-            queueCount={applications.length}
-            hasBorrowerSubmission={submittedBorrowerApp !== null}
-            onGoBack={goBack}
-            onGoHome={handleGoHome}
-            onSwitchRole={handleSwitchRole}
-            onViewModeChange={setViewMode}
-            onLogout={handleLogout}
-          />
-        )}
+      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+        <Header
+          route={route}
+          viewMode={viewMode}
+          canGoBack={route !== 'landing'}
+          backLabel="Back"
+          onGoBack={() => window.history.back()}
+
+
+
+          isBorrowerAuthenticated={isBorrowerAuthenticated}
+          isLenderAuthenticated={isLenderAuthenticated}
+          queueCount={applications.length}
+          hasBorrowerSubmission={submittedBorrowerApp !== null}
+          onGoHome={handleGoHome}
+          onSwitchRole={handleSwitchRole}
+          onViewModeChange={setViewMode}
+          onLogout={handleLogout}
+        />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {isMobileFrame ? (
             <div className="mx-auto flex flex-col items-center">
-              <div className="mb-3 flex items-center gap-2 text-xs text-[#5A6B61]">
+              <div className="mb-3 flex items-center gap-2 text-xs text-slate-500">
                 <span>
-                  {route === 'intro'
-                    ? t('common.mobileFrameIntro')
-                    : route === 'home'
-                      ? t('common.mobileFrameHome')
-                      : route === 'borrower'
-                        ? t('common.mobileFrameBorrower')
-                        : t('common.mobileFrameLender')}{' '}
-                  · {t('common.mobileFrameSuffix')}
+                  {route === 'landing'
+                    ? 'Home · Role Selection'
+                    : route === 'borrower'
+                      ? 'Borrower Portal'
+                      : 'Lender Portal'}{' '}
+                  · Mobile Frame
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">{t('common.viewport390')}</span>
+                <span className="font-mono tabular-nums">390px viewport</span>
               </div>
 
-              <div className="relative w-full max-w-[390px] overflow-hidden rounded-[2rem] border-[6px] border-[#14221B] bg-[#FAF8F4] shadow-xl">
+              <div className="relative w-full max-w-[390px] overflow-hidden rounded-[2rem] border-[6px] border-slate-900 bg-slate-50 shadow-xl">
                 <div
-                  className="flex items-center justify-center border-b border-[#E6DFD1] bg-[#FFFDF9] py-2"
+                  className="flex items-center justify-center border-b border-slate-200 bg-white py-2"
                   aria-hidden="true"
                 >
-                  <div className="h-1.5 w-16 rounded-full bg-[#D8D0C1]" />
+                  <div className="h-1.5 w-16 rounded-full bg-slate-200" />
                 </div>
 
-                {route === 'intro' ? (
-                  <IntroScreen
-                    isMobileFrame={true}
-                    viewMode={viewMode}
-                    onViewModeChange={setViewMode}
-                    onExplore={handleEnterHomeFromIntro}
-                  />
-                ) : (
-                  <div className="h-[760px] overflow-y-auto p-3.5">{portalScreens}</div>
-                )}
+                <div className="h-[760px] overflow-y-auto p-3.5">{screenContent}</div>
 
                 <ToastContainer
                   toasts={toasts}
@@ -657,7 +514,7 @@ export default function App() {
               </div>
             </div>
           ) : (
-            portalScreens
+            screenContent
           )}
         </main>
 

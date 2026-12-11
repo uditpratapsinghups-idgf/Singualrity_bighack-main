@@ -138,7 +138,7 @@ export function Header({
 
         {/* Right Zone: Home + Switch Role + Desktop/Mobile Toggle + Logout + Language Dropdown */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {route !== 'home' && route !== 'intro' && (
+          {route !== 'home' && route !== 'landing' && (
             <>
               <button
                 type="button"
@@ -170,11 +170,10 @@ export function Header({
               type="button"
               onClick={() => onViewModeChange('desktop')}
               aria-pressed={viewMode === 'desktop'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-                viewMode === 'desktop'
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${viewMode === 'desktop'
                   ? 'bg-white text-[#14221B] shadow-xs'
                   : 'text-[#5A6B61] hover:text-[#14221B]'
-              }`}
+                }`}
             >
               <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t('common.desktop')}</span>
@@ -183,11 +182,10 @@ export function Header({
               type="button"
               onClick={() => onViewModeChange('mobile')}
               aria-pressed={viewMode === 'mobile'}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-                viewMode === 'mobile'
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${viewMode === 'mobile'
                   ? 'bg-white text-[#14221B] shadow-xs'
                   : 'text-[#5A6B61] hover:text-[#14221B]'
-              }`}
+                }`}
             >
               <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{t('common.mobile390')}</span>
