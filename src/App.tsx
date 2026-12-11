@@ -8,6 +8,7 @@ import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
 import { IntroScreen } from './components/IntroScreen';
 import { LenderPortal } from './components/LenderPortal';
+import { LiveWaveCanvas } from './components/LiveWaveCanvas';
 import { ToastContainer } from './components/ToastContainer';
 import {
   createSyntheticBorrowerAccount,
@@ -82,7 +83,7 @@ export default function App() {
     if (!lenderPartnerId) return applications;
     if (rejections?.partnerId !== lenderPartnerId) return [];
     const hidden = new Set(rejections.ids);
-    return applications.filter(item => !hidden.has(item.id));
+    return applications.filter((item) => !hidden.has(item.id));
   }, [applications, lenderPartnerId, rejections]);
 
   // Toast notifications
@@ -103,23 +104,31 @@ export default function App() {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const fetchApplications = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const revision = queueRevision.current;
-      const query = lenderPartnerId ? '?partnerId=' + encodeURIComponent(lenderPartnerId) : '';
-      const response = await fetch('/api/applications' + query, { signal });
-      if (!response.ok) return;
-      const data = (await response.json()) as { applications?: LoanApplication[]; rejectedIds?: string[] };
-      if (revision !== queueRevision.current || signal?.aborted || !Array.isArray(data.applications)) return;
+  const fetchApplications = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const revision = queueRevision.current;
+        const query = lenderPartnerId ? '?partnerId=' + encodeURIComponent(lenderPartnerId) : '';
+        const response = await fetch('/api/applications' + query, { signal });
+        if (!response.ok) return;
+        const data = (await response.json()) as {
+          applications?: LoanApplication[];
+          rejectedIds?: string[];
+        };
+        if (revision !== queueRevision.current || signal?.aborted || !Array.isArray(data.applications)) {
+          return;
+        }
 
-      setApplications(data.applications);
-      setRejections({ partnerId: lenderPartnerId, ids: data.rejectedIds ?? [] });
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') {
-        console.error('Failed to load applications from server:', err);
+        setApplications(data.applications);
+        setRejections({ partnerId: lenderPartnerId, ids: data.rejectedIds ?? [] });
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          console.error('Failed to load applications from server:', err);
+        }
       }
-    }
-  }, [lenderPartnerId]);
+    },
+    [lenderPartnerId]
+  );
 
   // Load persisted applications on initial mount
   useEffect(() => {
@@ -347,7 +356,7 @@ export default function App() {
 
       queueRevision.current++;
       setNewRequest(false);
-      setApplications(prev => [savedApp, ...prev.filter(app => app.id !== savedApp.id)]);
+      setApplications((prev) => [savedApp, ...prev.filter((app) => app.id !== savedApp.id)]);
       navigate({ selectedApplicationId: savedApp.id }, { replace: true });
 
       pushToast(
@@ -373,16 +382,21 @@ export default function App() {
     withdrawing.current = true;
     setIsWithdrawing(true);
     try {
-      const response = await fetch(`/api/applications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const response = await fetch(`/api/applications/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
       if (response.status === 403) {
         pushToast(copy.denied, undefined, 'warning');
         return false;
       }
       const result = await response.json();
-      const alreadyDeleted = response.status === 404 && result.error === 'Application not found.';
-      if (!(response.ok && result.deleted === true) && !alreadyDeleted) throw new Error(String(response.status));
+      const alreadyDeleted =
+        response.status === 404 && result.error === 'Application not found.';
+      if (!(response.ok && result.deleted === true) && !alreadyDeleted) {
+        throw new Error(String(response.status));
+      }
       queueRevision.current++;
-      setApplications(previous => previous.filter(application => application.id !== id));
+      setApplications((previous) => previous.filter((application) => application.id !== id));
       if (showHistory) {
         setHistory(Array.isArray(result.remaining) ? result.remaining : null);
         setBorrowerAccount(null);
@@ -403,12 +417,14 @@ export default function App() {
   };
 
   const handleWithdrawRequest = async () => {
-    if (window.confirm(copy.confirm) && await withdrawRequest(true)) pushToast(copy.done);
+    if (window.confirm(copy.confirm) && (await withdrawRequest(true))) {
+      pushToast(copy.done);
+    }
   };
 
   const handleRevokeConsent = async () => {
     const revokedAppId = submittedBorrowerApp?.id;
-    if (revokedAppId && (!window.confirm(copy.confirm) || !await withdrawRequest())) return;
+    if (revokedAppId && (!window.confirm(copy.confirm) || !(await withdrawRequest()))) return;
     setConsentGrantedAtMs(null);
 
     const nextApplicationId = applications.find((app) => app.id !== revokedAppId)?.id;
@@ -462,9 +478,11 @@ export default function App() {
     });
     if (!response.ok) throw new Error('Could not save rejection');
     queueRevision.current++;
-    setRejections(previous => previous?.partnerId === lenderPartnerId
-      ? { ...previous, ids: [...previous.ids, appId] }
-      : previous);
+    setRejections((previous) =>
+      previous?.partnerId === lenderPartnerId
+        ? { ...previous, ids: [...previous.ids, appId] }
+        : previous
+    );
   };
 
   const handleReviewStatusChange = async (appId: string, status: UnderwriterStatus) => {
@@ -501,9 +519,13 @@ export default function App() {
     } catch (err) {
       console.error('Failed to save lender decision:', err);
       if (target) {
-        setApplications(previous => previous.map(app =>
-          app.id === appId && app.reviewStatus === status ? { ...app, reviewStatus: target.reviewStatus } : app
-        ));
+        setApplications((previous) =>
+          previous.map((app) =>
+            app.id === appId && app.reviewStatus === status
+              ? { ...app, reviewStatus: target.reviewStatus }
+              : app
+          )
+        );
       }
       void fetchApplications();
       pushToast(
@@ -553,15 +575,22 @@ export default function App() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="easylend-portal-theme"
         >
           {effectiveBorrowerStep === 'login' && history !== null && (
-            <section className="mx-auto my-4 max-w-xl rounded-xl border bg-white p-4">
-              <h2 className="font-semibold">{historyCopy.history}</h2>
+            <section className="mx-auto my-4 max-w-xl rounded-2xl border border-[#8B5CF6]/40 bg-[#E8DCC4] p-4 text-[#1F3D2B] shadow-lg">
+              <h2 className="font-semibold text-[#1F3D2B]">{historyCopy.history}</h2>
               {history.length ? (
-                <ul>{history.map(item => (
-                  <li key={item.id}>{item.referenceCode} · {formatINR(item.requestedLoan)}</li>
-                ))}</ul>
-              ) : <p>{historyCopy.empty}</p>}
+                <ul className="mt-2 space-y-1 text-sm text-[#274834]">
+                  {history.map((item) => (
+                    <li key={item.id} className="font-mono">
+                      {item.referenceCode} · {formatINR(item.requestedLoan)}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-sm text-[#3B5B47]">{historyCopy.empty}</p>
+              )}
             </section>
           )}
           <BorrowerPortal
@@ -602,6 +631,7 @@ export default function App() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="easylend-portal-theme"
         >
           <LenderPortal
             step={effectiveLenderStep}
@@ -620,11 +650,11 @@ export default function App() {
     </AnimatePresence>
   );
 
-  // Full-screen Desktop Intro Slide (Finova opening presentation)
+  // Full-screen Desktop Front Page (easylend live hero)
   if (route === 'intro' && !isMobileFrame) {
     return (
       <MotionConfig reducedMotion="user">
-        <div className="min-h-screen bg-[#FAF8F4] text-[#14221B]">
+        <div className="min-h-screen bg-[#1F3D2B] text-[#E8DCC4]">
           <AnimatePresence mode="wait">
             <motion.div
               key="screen-intro-desktop"
@@ -649,7 +679,10 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-[#FAF8F4] text-[#14221B]">
+      <div className="relative flex min-h-screen flex-col overflow-x-hidden bg-[#1F3D2B] text-[#E8DCC4]">
+        {/* Site-wide ambient live waves, dot grid & electric purple glow orbs */}
+        <LiveWaveCanvas variant="ambient" />
+
         {route !== 'intro' && (
           <Header
             route={route}
@@ -668,10 +701,10 @@ export default function App() {
           />
         )}
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="relative z-10 flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {isMobileFrame ? (
             <div className="mx-auto flex flex-col items-center">
-              <div className="mb-3 flex items-center gap-2 text-xs text-[#5A6B61]">
+              <div className="mb-3 flex items-center gap-2 text-xs text-[#E8DCC4]/80">
                 <span>
                   {route === 'intro'
                     ? t('common.mobileFrameIntro')
@@ -683,15 +716,17 @@ export default function App() {
                   · {t('common.mobileFrameSuffix')}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">{t('common.viewport390')}</span>
+                <span className="font-mono tabular-nums text-[#C4B5FD]">
+                  {t('common.viewport390')}
+                </span>
               </div>
 
-              <div className="relative w-full max-w-[390px] overflow-hidden rounded-[2rem] border-[6px] border-[#14221B] bg-[#FAF8F4] shadow-xl">
+              <div className="relative w-full max-w-[390px] overflow-hidden rounded-[2rem] border-[6px] border-[#14291D] bg-[#1F3D2B] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.65),0_0_40px_-12px_rgba(139,92,246,0.3)]">
                 <div
-                  className="flex items-center justify-center border-b border-[#E6DFD1] bg-[#FFFDF9] py-2"
+                  className="flex items-center justify-center border-b border-[#E8DCC4]/15 bg-[#14291D] py-2"
                   aria-hidden="true"
                 >
-                  <div className="h-1.5 w-16 rounded-full bg-[#D8D0C1]" />
+                  <div className="h-1.5 w-16 rounded-full bg-[#E8DCC4]/30" />
                 </div>
 
                 {route === 'intro' ? (
@@ -702,7 +737,9 @@ export default function App() {
                     onExplore={handleEnterHomeFromIntro}
                   />
                 ) : (
-                  <div className="h-[760px] overflow-y-auto p-3.5">{portalScreens}</div>
+                  <div className="h-[760px] overflow-y-auto bg-[#1F3D2B] p-3.5">
+                    {portalScreens}
+                  </div>
                 )}
 
                 <ToastContainer
