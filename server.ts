@@ -143,10 +143,17 @@ async function startServer() {
 
     // Never trust financial signals supplied by the browser; regenerate demo signals server-side.
     const account = createSyntheticBorrowerAccount(name, mobile);
-    const existing = applications.find(
-      (item) => item.source === 'borrower-consent' && item.mobileNumber === mobile
+    // An explicit null starts a new request. Older clients still update their latest request.
+    const target = body?.applicationId;
+    const existing = target === null ? undefined : applications.find((item) =>
+      item.source === 'borrower-consent' && item.mobileNumber === mobile &&
+      (target === undefined || item.id === target)
     );
-    if (existing?.withdrawalHash && !hasWithdrawalKey(req.headers.cookie, existing)) {
+    if (target != null && !existing) {
+      res.status(404).json({ error: 'Application not found.' });
+      return;
+    }
+    if (existing && !hasWithdrawalKey(req.headers.cookie, existing)) {
       res.status(403).json({ error: 'Use the browser that submitted this request.' });
       return;
     }
@@ -229,7 +236,12 @@ async function startServer() {
     try {
       persistApplications(applications.filter((item) => item.id !== found.id));
       res.clearCookie(cookieName(found.id), { path: '/api/applications' });
-      res.json({ deleted: true });
+      const remaining = applications
+        .filter(item => item.mobileNumber === found.mobileNumber &&
+          item.source === 'borrower-consent' && hasWithdrawalKey(req.headers.cookie, item))
+        .map(({ id, referenceCode, requestedLoan }) => ({ id, referenceCode, requestedLoan }));
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ deleted: true, remaining });
     } catch (error) {
       console.error('Could not withdraw application:', error);
       res.status(500).json({ error: 'Could not withdraw application.' });

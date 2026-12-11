@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { withdrawalCopy } from './withdrawalCopy';
+import { requestHistoryCopy } from './requestHistoryCopy';
 import { BorrowerPortal } from './components/BorrowerPortal';
 import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
@@ -40,7 +41,12 @@ function normalizeMobile(mobile?: string): string {
 export default function App() {
   const { t, i18n } = useTranslation();
   const copy = withdrawalCopy(i18n.language);
+  const historyCopy = requestHistoryCopy(i18n.language);
   const queueRevision = useRef(0);
+  type RequestSummary = Pick<LoanApplication, 'id' | 'referenceCode' | 'requestedLoan'>;
+  const [history, setHistory] = useState<RequestSummary[] | null>(null);
+  const [newRequest, setNewRequest] = useState(false);
+  const submitting = useRef(false);
   const withdrawing = useRef(false);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('desktop');
@@ -139,7 +145,7 @@ export default function App() {
   const effectiveLenderStep = !isLenderAuthenticated ? 'login' : location.lenderStep;
 
   const submittedBorrowerApp = useMemo(() => {
-    if (!borrowerAccount) return null;
+    if (!borrowerAccount || newRequest) return null;
     const targetMobile = normalizeMobile(borrowerAccount.mobileNumber);
     return (
       applications.find(
@@ -148,7 +154,7 @@ export default function App() {
           normalizeMobile(app.mobileNumber) === targetMobile
       ) ?? null
     );
-  }, [applications, borrowerAccount]);
+  }, [applications, borrowerAccount, newRequest]);
 
   const hasUnsyncedChanges = Boolean(
     submittedBorrowerApp &&
@@ -219,6 +225,8 @@ export default function App() {
 
   const handleLogout = () => {
     if (location.route === 'borrower') {
+      setHistory(null);
+      setNewRequest(false);
       setBorrowerAccount(null);
       setConsentGrantedAtMs(null);
       navigate({ route: 'home', borrowerStep: 'login' }, { replace: true });
@@ -241,6 +249,8 @@ export default function App() {
   };
 
   const handleCreateBorrowerAccount = (businessName: string, mobileNumber: string) => {
+    setHistory(null);
+    setNewRequest(false);
     const previousMobile = borrowerAccount?.mobileNumber;
     const nextAccount = createSyntheticBorrowerAccount(businessName, mobileNumber);
     setBorrowerAccount(nextAccount);
@@ -280,13 +290,15 @@ export default function App() {
   };
 
   const handleSubmitToPartnerLender = async () => {
-    if (!borrowerAccount) return;
+    if (!borrowerAccount || submitting.current || withdrawing.current) return;
+    submitting.current = true;
     const timestamp = `Today, ${formatCurrentTime()}`;
     const refCode = `AA-${normalizeMobile(borrowerAccount.mobileNumber).slice(-4)}`;
 
     // Submit to the server first: it determines the real application ID.
     // Do not show a success message for a failed or unsaved request.
     const payload = {
+      applicationId: submittedBorrowerApp?.id ?? null,
       referenceCode: refCode,
       profileId: 'borrower-personal' as const,
       businessName: borrowerAccount.businessName,
@@ -321,17 +333,9 @@ export default function App() {
       };
       const savedApp = data.application;
 
-      setApplications((prev) => [
-        savedApp,
-        ...prev.filter(
-          (app) =>
-            app.id !== savedApp.id &&
-            !(
-              app.source === 'borrower-consent' &&
-              normalizeMobile(app.mobileNumber) === normalizeMobile(savedApp.mobileNumber)
-            )
-        ),
-      ]);
+      queueRevision.current++;
+      setNewRequest(false);
+      setApplications(prev => [savedApp, ...prev.filter(app => app.id !== savedApp.id)]);
       navigate({ selectedApplicationId: savedApp.id }, { replace: true });
 
       pushToast(
@@ -346,11 +350,13 @@ export default function App() {
         'Could not reach the server to save your application. Please try again.',
         'warning'
       );
+    } finally {
+      submitting.current = false;
     }
   };
 
-  const withdrawRequest = async () => {
-    if (!submittedBorrowerApp || withdrawing.current) return false;
+  const withdrawRequest = async (showHistory = false) => {
+    if (!submittedBorrowerApp || withdrawing.current || submitting.current) return false;
     const id = submittedBorrowerApp.id;
     withdrawing.current = true;
     setIsWithdrawing(true);
@@ -365,6 +371,15 @@ export default function App() {
       if (!(response.ok && result.deleted === true) && !alreadyDeleted) throw new Error(String(response.status));
       queueRevision.current++;
       setApplications(previous => previous.filter(application => application.id !== id));
+      if (showHistory) {
+        setHistory(Array.isArray(result.remaining) ? result.remaining : null);
+        setBorrowerAccount(null);
+        setConsentGrantedAtMs(null);
+        setRequestedLoan(100000);
+        setPreferredRepaymentSchedule('Weekly');
+        setNewRequest(false);
+        navigate({ route: 'borrower', borrowerStep: 'login' }, { replace: true });
+      }
       return true;
     } catch {
       pushToast(copy.failed, undefined, 'warning');
@@ -376,7 +391,7 @@ export default function App() {
   };
 
   const handleWithdrawRequest = async () => {
-    if (window.confirm(copy.confirm) && await withdrawRequest()) pushToast(copy.done);
+    if (window.confirm(copy.confirm) && await withdrawRequest(true)) pushToast(copy.done);
   };
 
   const handleRevokeConsent = async () => {
@@ -514,6 +529,16 @@ export default function App() {
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
+          {effectiveBorrowerStep === 'login' && history !== null && (
+            <section className="mx-auto my-4 max-w-xl rounded-xl border bg-white p-4">
+              <h2 className="font-semibold">{historyCopy.history}</h2>
+              {history.length ? (
+                <ul>{history.map(item => (
+                  <li key={item.id}>{item.referenceCode} · {formatINR(item.requestedLoan)}</li>
+                ))}</ul>
+              ) : <p>{historyCopy.empty}</p>}
+            </section>
+          )}
           <BorrowerPortal
             step={effectiveBorrowerStep}
             account={borrowerAccount}
@@ -530,6 +555,14 @@ export default function App() {
             onNotifyAaOtpSent={handleNotifyAaOtpSent}
             onConsentApproved={handleConsentApproved}
             onSubmitToPartnerLender={handleSubmitToPartnerLender}
+            onStartNewRequest={() => {
+              if (submitting.current || withdrawing.current) return;
+              setNewRequest(true);
+              setConsentGrantedAtMs(null);
+              setRequestedLoan(100000);
+              setPreferredRepaymentSchedule('Weekly');
+              navigate({ route: 'borrower', borrowerStep: 'request' });
+            }}
             onWithdrawRequest={handleWithdrawRequest}
             isWithdrawing={isWithdrawing}
             onRevokeConsent={handleRevokeConsent}

@@ -24,6 +24,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { TFunction } from 'i18next';
 import { withdrawalCopy } from '../withdrawalCopy';
+import { requestHistoryCopy } from '../requestHistoryCopy';
 import { useTranslation } from 'react-i18next';
 import {
   BorrowerAccountProfile,
@@ -57,6 +58,7 @@ interface BorrowerPortalProps {
   onConsentApproved: () => void;
   onSubmitToPartnerLender: () => void;
   isWithdrawing: boolean;
+  onStartNewRequest: () => void;
   onWithdrawRequest: () => void;
   onRevokeConsent: () => void;
 }
@@ -233,11 +235,13 @@ export function BorrowerPortal({
   onConsentApproved,
   onSubmitToPartnerLender,
   isWithdrawing,
+  onStartNewRequest,
   onWithdrawRequest,
   onRevokeConsent,
 }: BorrowerPortalProps) {
   const { t, i18n } = useTranslation();
   const copy = withdrawalCopy(i18n.language);
+  const historyCopy = requestHistoryCopy(i18n.language);
 
   const stepLabels: { id: BorrowerStep; num: string; label: string }[] = [
     { id: 'login', num: '01', label: t('borrower.step1Label') },
@@ -1198,6 +1202,12 @@ export function BorrowerPortal({
                   })}
                 </nav>
 
+                {submittedApplication && (
+                  <button type="button" disabled={isWithdrawing} onClick={onStartNewRequest}
+                    className="rounded-xl border px-4 py-2 text-sm font-semibold">
+                    {historyCopy.startNew}
+                  </button>
+                )}
                 {submittedApplication && (
                   <button
                     type="button"
