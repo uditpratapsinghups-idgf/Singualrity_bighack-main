@@ -1,32 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Plus Jakarta Sans", "Fraunces", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-cream-50: #FAF8F4;
-  --color-cream-100: #F4EFE6;
-  --color-cream-200: #E6DFD1;
-  --color-forest-950: #14221B;
-  --color-forest-900: #1B332A;
-  --color-forest-800: #1B4D3E;
-  --color-forest-700: #256350;
-  --color-sage-100: #E7F0EC;
-  --color-sage-200: #C8DDD2;
-  --color-ochre-700: #B96B2B;
-  --color-ochre-100: #FBF2E6;
+  --color-forest-950: #14291D;
+  --color-forest-900: #183022;
+  --color-forest-800: #1F3D2B;
+  --color-forest-700: #29503A;
+  --color-beige-50: #F5EFE3;
+  --color-beige-100: #E8DCC4;
+  --color-beige-200: #D7C8AA;
+  --color-purple-500: #8B5CF6;
+  --color-purple-600: #7C3AED;
+  --color-purple-700: #6D28D9;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-color: #FAF8F4;
-    color: #14221B;
+    background-color: #1F3D2B;
+    color: #E8DCC4;
   }
 
-  /* Custom refined range slider styling */
+  body {
+    background-color: #1F3D2B;
+    color: #E8DCC4;
+    overflow-x: hidden;
+  }
+
+  /* Electric Purple & Sand Beige Range Slider */
   input[type="range"].credit-slider {
     -webkit-appearance: none;
     appearance: none;
@@ -49,20 +54,20 @@
     height: 18px;
     width: 18px;
     border-radius: 9999px;
-    background: #1B4D3E;
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 1px 3px rgba(20, 34, 27, 0.25);
+    background: #8B5CF6;
+    border: 2.5px solid #E8DCC4;
+    box-shadow: 0 0 14px rgba(139, 92, 246, 0.7);
     margin-top: -6px;
     transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
   }
 
   input[type="range"].credit-slider:hover::-webkit-slider-thumb {
-    background: #153D31;
-    transform: scale(1.08);
+    background: #7C3AED;
+    transform: scale(1.12);
   }
 
   input[type="range"].credit-slider:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 3px rgba(27, 77, 62, 0.28);
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.35);
   }
 
   input[type="range"].credit-slider::-moz-range-track {
@@ -74,9 +79,9 @@
     height: 18px;
     width: 18px;
     border-radius: 9999px;
-    background: #1B4D3E;
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 1px 3px rgba(20, 34, 27, 0.25);
+    background: #8B5CF6;
+    border: 2.5px solid #E8DCC4;
+    box-shadow: 0 0 14px rgba(139, 92, 246, 0.7);
     transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
   }
 }
@@ -87,4 +92,257 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   EASYLEND LIVE EFFECTS & AMBIENT TEXTURES
+   ============================================================================ */
+
+.el-dot-grid {
+  background-image: radial-gradient(rgba(232, 220, 196, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.el-orb-purple {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.32) 0%, rgba(139, 92, 246, 0) 70%);
+  filter: blur(48px);
+  animation: elFloatOrb 11s ease-in-out infinite alternate;
+}
+
+.el-orb-beige {
+  background: radial-gradient(circle, rgba(232, 220, 196, 0.16) 0%, rgba(232, 220, 196, 0) 70%);
+  filter: blur(56px);
+  animation: elFloatOrb 14s ease-in-out infinite alternate-reverse;
+}
+
+.el-live-dot {
+  box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.8);
+  animation: elLivePulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.el-glow-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%);
+  color: #ffffff;
+  box-shadow: 0 0 26px rgba(139, 92, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 180ms ease, box-shadow 220ms ease, filter 180ms ease;
+}
+
+.el-glow-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.28) 50%,
+      transparent 80%);
+  transform: translateX(-120%);
+  animation: elShimmer 4.2s ease-in-out infinite;
+}
+
+.el-glow-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 36px rgba(139, 92, 246, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.el-sparkle {
+  animation: elSparkleFloat 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.75));
+}
+
+.el-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: elTicker 28s linear infinite;
+}
+
+.el-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes elLivePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.75);
+  }
+
+  70% {
+    box-shadow: 0 0 0 8px rgba(139, 92, 246, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(139, 92, 246, 0);
+  }
+}
+
+@keyframes elFloatOrb {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  100% {
+    transform: translate3d(24px, -22px, 0) scale(1.08);
+  }
+}
+
+@keyframes elShimmer {
+
+  0%,
+  60% {
+    transform: translateX(-120%);
+  }
+
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes elSparkleFloat {
+
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+
+  50% {
+    transform: translateY(-6px) scale(1.06);
+  }
+}
+
+@keyframes elTicker {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .el-orb-purple,
+  .el-orb-beige,
+  .el-live-dot,
+  .el-glow-btn::after,
+  .el-sparkle,
+  .el-ticker-track {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+   SITE-WIDE PALETTE BRIDGE FOR BORROWER & LENDER PORTALS
+   Maps Sand Beige (#E8DCC4) cards + Forest Green (#1F3D2B) ink + Electric Purple (#8B5CF6) actions
+   ============================================================================ */
+
+.easylend-portal-theme .bg-\[\#FFFDF9\],
+.easylend-portal-theme .bg-\[\#F1F6F3\] {
+  background-color: #E8DCC4;
+  box-shadow: 0 18px 44px -26px rgba(0, 0, 0, 0.55);
+  transition: border-color 200ms ease, box-shadow 220ms ease;
+}
+
+.easylend-portal-theme .bg-\[\#FAF8F4\],
+.easylend-portal-theme .bg-\[\#FAF8F4\]\/70 {
+  background-color: #DFD1B5;
+}
+
+.easylend-portal-theme .bg-\[\#F4EFE6\] {
+  background-color: #D7C7A8;
+}
+
+.easylend-portal-theme .bg-white {
+  background-color: #F4ECE0;
+}
+
+.easylend-portal-theme .bg-\[\#1B4D3E\] {
+  background-color: #8B5CF6;
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(139, 92, 246, 0.38);
+}
+
+.easylend-portal-theme .hover\:bg-\[\#153D31\]:hover,
+.easylend-portal-theme .hover\:bg-\[\#143B2F\]:hover {
+  background-color: #7C3AED;
+  box-shadow: 0 0 28px rgba(139, 92, 246, 0.55);
+}
+
+.easylend-portal-theme .bg-\[\#3A7D68\],
+.easylend-portal-theme .bg-\[\#256350\] {
+  background-color: #7C3AED;
+}
+
+.easylend-portal-theme .bg-\[\#E7F0EC\],
+.easylend-portal-theme .bg-\[\#E7F0EC\]\/75,
+.easylend-portal-theme .bg-\[\#E7F0EC\]\/70,
+.easylend-portal-theme .bg-\[\#E7F0EC\]\/65,
+.easylend-portal-theme .bg-\[\#E7F0EC\]\/55,
+.easylend-portal-theme .bg-\[\#E7F0EC\]\/50,
+.easylend-portal-theme .bg-\[\#E7F0EC\]\/45,
+.easylend-portal-theme .bg-\[\#E7F0EC\]\/35 {
+  background-color: rgba(139, 92, 246, 0.14);
+}
+
+.easylend-portal-theme .border-\[\#E6DFD1\],
+.easylend-portal-theme .border-\[\#EFEAE0\],
+.easylend-portal-theme .border-\[\#D8D0C1\] {
+  border-color: rgba(31, 61, 43, 0.18);
+}
+
+.easylend-portal-theme .border-\[\#C8DDD2\],
+.easylend-portal-theme .border-\[\#A9CDBA\],
+.easylend-portal-theme .border-\[\#1B4D3E\] {
+  border-color: rgba(139, 92, 246, 0.45);
+}
+
+.easylend-portal-theme .text-\[\#14221B\] {
+  color: #1F3D2B;
+}
+
+.easylend-portal-theme .text-\[\#1B4D3E\],
+.easylend-portal-theme .text-\[\#256350\] {
+  color: #6D28D9;
+}
+
+.easylend-portal-theme .text-\[\#43554B\],
+.easylend-portal-theme .text-\[\#2A3B32\] {
+  color: #274834;
+}
+
+.easylend-portal-theme .text-\[\#5A6B61\],
+.easylend-portal-theme .text-\[\#6B7C72\] {
+  color: #3B5B47;
+}
+
+/* Keep direct-on-dark-green page headings crisp Sand Beige */
+.easylend-portal-theme .el-on-dark {
+  color: #E8DCC4 !important;
+}
+
+.easylend-portal-theme .el-on-dark-muted {
+  color: rgba(232, 220, 196, 0.78) !important;
+}
+
+.easylend-portal-theme .el-on-dark-accent {
+  color: #C4B5FD !important;
+}
+
+/* ============================================================================
+   LARGER HEADLINES & HIDE SUBTITLE EXPLANATIONS SITE-WIDE
+   ============================================================================ */
+
+.easylend-portal-theme h1 {
+  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  line-height: 1.08;
+}
+
+.easylend-portal-theme h2 {
+  font-size: clamp(1.35rem, 2.1vw, 1.85rem);
+  line-height: 1.15;
+}
+
+.easylend-portal-theme h1+p,
+.easylend-portal-theme h2+p {
+  display: none;
 }

@@ -17,27 +17,24 @@ export function LanguageSwitcher({ compact = false }: LanguageSwitcherProps) {
   return (
     <div className="relative inline-flex items-center">
       <Globe
-        className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#1B4D3E]"
+        className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#8B5CF6]"
         aria-hidden="true"
       />
       <select
         value={SUPPORTED_LANGUAGES.some((l) => l.code === currentLang) ? currentLang : 'en'}
         onChange={(e) => handleChange(e.target.value)}
         aria-label={t('common.selectLanguage')}
-        className={`appearance-none rounded-full border border-[#D8D0C1] bg-white font-semibold text-[#14221B] transition-colors hover:border-[#1B4D3E]/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${
-          compact
-            ? 'py-1 pl-7 pr-6 text-[11px]'
-            : 'py-1.5 pl-8 pr-7 text-xs'
-        }`}
+        className={`appearance-none rounded-full border border-[#E8DCC4]/25 bg-[#14291D]/85 font-semibold text-[#E8DCC4] transition-colors hover:border-[#8B5CF6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] ${compact ? 'py-1 pl-7 pr-6 text-[11px]' : 'py-1.5 pl-8 pr-7 text-xs'
+          }`}
       >
         {SUPPORTED_LANGUAGES.map((lang) => (
-          <option key={lang.code} value={lang.code}>
+          <option key={lang.code} value={lang.code} className="bg-[#14291D] text-[#E8DCC4]">
             {lang.nativeLabel}
           </option>
         ))}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-[#5A6B61]"
+        className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-[#E8DCC4]/75"
         aria-hidden="true"
       />
     </div>
