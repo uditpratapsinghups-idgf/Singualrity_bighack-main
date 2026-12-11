@@ -288,7 +288,7 @@ export function Header({
           </div>
 
           <div className="fs-header__actions">
-            {route !== 'home' && route !== 'landing' && (
+            {route !== 'home' && route !== 'intro' && (
               <div className="fs-header__nav">
                 <button
                   type="button"

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "app-kirana",
+    "referenceCode": "AA-2041",
+    "profileId": "kirana",
+    "businessName": "Shree Ganesh Kirana & Daily Needs",
+    "businessType": "Kirana store",
+    "accountMask": "AA-FIP · XXXX 3104",
+    "location": "Pune, Maharashtra",
+    "sectorNote": "High-frequency neighborhood groceries & daily essentials",
+    "aaSourceLabel": "Simulated RBI AA (Bank FIP · NPCI UPI)",
+    "source": "synthetic-queue",
+    "consentGrantedAt": "Today, 10:15 AM",
+    "reviewStatus": "Pending Review",
+    "requestedLoan": 150000,
+    "signals": {
+      "uniqueUpiPayersPerMonth": 185,
+      "nachBounces6m": 0,
+      "inflowOutflowCv": 0.15,
+      "minToAvgBalanceRatio": 0.44,
+      "cashDepositRegularity": 82,
+      "avgMonthlyInflow": 192000,
+      "avgMonthlyOutflow": 124000
+    }
+  },
+  {
+    "id": "app-cash-heavy-vendor",
+    "referenceCode": "AA-2045",
+    "profileId": "cash-heavy-vendor",
+    "businessName": "Ramesh Sabzi & Produce Cart",
+    "businessType": "Cash-heavy vendor",
+    "accountMask": "AA-FIP · XXXX 7721",
+    "location": "Varanasi, Uttar Pradesh",
+    "sectorNote": "Cash-first fresh produce vendor · zero NACH bounces & steady weekly CDM deposits",
+    "aaSourceLabel": "Simulated RBI AA (Bank FIP · Cash Deposits)",
+    "source": "synthetic-queue",
+    "consentGrantedAt": "Today, 09:58 AM",
+    "reviewStatus": "Pending Review",
+    "requestedLoan": 35000,
+    "signals": {
+      "uniqueUpiPayersPerMonth": 11,
+      "nachBounces6m": 0,
+      "inflowOutflowCv": 0.21,
+      "minToAvgBalanceRatio": 0.36,
+      "cashDepositRegularity": 92,
+      "avgMonthlyInflow": 76000,
+      "avgMonthlyOutflow": 48000
+    }
+  },
+  {
+    "id": "app-tailor",
+    "referenceCode": "AA-2042",
+    "profileId": "tailor",
+    "businessName": "Meera Boutique & Ladies Tailoring",
+    "businessType": "Tailor",
+    "accountMask": "AA-FIP · XXXX 6290",
+    "location": "Jaipur, Rajasthan",
+    "sectorNote": "Repeat neighborhood stitching with seasonal wedding peaks",
+    "aaSourceLabel": "Simulated RBI AA (Bank FIP · NPCI UPI)",
+    "source": "synthetic-queue",
+    "consentGrantedAt": "Today, 09:42 AM",
+    "reviewStatus": "Pending Review",
+    "requestedLoan": 65000,
+    "signals": {
+      "uniqueUpiPayersPerMonth": 58,
+      "nachBounces6m": 1,
+      "inflowOutflowCv": 0.29,
+      "minToAvgBalanceRatio": 0.31,
+      "cashDepositRegularity": 78,
+      "avgMonthlyInflow": 68000,
+      "avgMonthlyOutflow": 41000
+    }
+  },
+  {
+    "id": "app-repair",
+    "referenceCode": "AA-2043",
+    "profileId": "repair",
+    "businessName": "Raju Two-Wheeler & Electrical Works",
+    "businessType": "Repair shop",
+    "accountMask": "AA-FIP · XXXX 5518",
+    "location": "Nagpur, Maharashtra",
+    "sectorNote": "Variable repair tickets with spare-parts working capital cycles",
+    "aaSourceLabel": "Simulated RBI AA (Bank FIP · NPCI UPI)",
+    "source": "synthetic-queue",
+    "consentGrantedAt": "Yesterday, 05:18 PM",
+    "reviewStatus": "Watchlist Hold",
+    "requestedLoan": 85000,
+    "signals": {
+      "uniqueUpiPayersPerMonth": 46,
+      "nachBounces6m": 3,
+      "inflowOutflowCv": 0.44,
+      "minToAvgBalanceRatio": 0.18,
+      "cashDepositRegularity": 64,
+      "avgMonthlyInflow": 94000,
+      "avgMonthlyOutflow": 73000
+    }
+  },
+  {
+    "id": "app-women-enterprise",
+    "referenceCode": "AA-2044",
+    "profileId": "women-enterprise",
+    "businessName": "Savitri Papad & Spice Collective",
+    "businessType": "Women-led micro-enterprise",
+    "accountMask": "AA-FIP · XXXX 8842",
+    "location": "Nashik, Maharashtra",
+    "sectorNote": "Batch wholesale orders & steady retail shelf distribution",
+    "aaSourceLabel": "Simulated RBI AA (Bank FIP · NPCI UPI)",
+    "source": "synthetic-queue",
+    "consentGrantedAt": "Yesterday, 02:05 PM",
+    "reviewStatus": "Pending Review",
+    "requestedLoan": 110000,
+    "signals": {
+      "uniqueUpiPayersPerMonth": 94,
+      "nachBounces6m": 0,
+      "inflowOutflowCv": 0.18,
+      "minToAvgBalanceRatio": 0.48,
+      "cashDepositRegularity": 88,
+      "avgMonthlyInflow": 118000,
+      "avgMonthlyOutflow": 72000
+    }
+  }
+]

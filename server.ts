@@ -1,63 +1,99 @@
 import 'dotenv/config';
-import crypto from 'crypto';
 import express from 'express';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { INITIAL_LENDER_QUEUE } from './src/data/msmeProfiles';
-import type { LoanApplication, UnderwriterStatus } from './src/types/credit';
-import { scoreBorrower, validateRequest, ValidationError, loadModel } from './server/scoring';
+import fs, {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  createSyntheticBorrowerAccount,
+  INITIAL_LENDER_QUEUE,
+} from './src/data/msmeProfiles';
+import type {
+  LoanApplication,
+  RepaymentSchedule,
+  UnderwriterStatus,
+} from './src/types/credit';
+import {
+  scoreBorrower,
+  validateRequest,
+  ValidationError,
+  loadModel,
+} from './server/scoring';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
 const PORT = Number(process.env.PORT) || 3000;
-const DATA_FILE = path.resolve(__dirname, 'data', 'applications.json');
+const DATA_DIRECTORY = path.join(__dirname, '.demo-data');
+const STORAGE_FILE = path.join(DATA_DIRECTORY, 'applications.json');
 
-const VALID_UNDERWRITER_STATUSES = new Set<UnderwriterStatus>([
+const ALLOWED_SCHEDULES: RepaymentSchedule[] = ['Daily', 'Weekly', 'Monthly'];
+const ALLOWED_STATUSES: UnderwriterStatus[] = [
   'Pending Review',
   'Approved Terms',
   'Starter Tranche Offered',
   'Watchlist Hold',
-]);
+];
 
-function normalizeMobile(mobile?: string): string {
-  return (mobile ?? '').replace(/\D/g, '');
+type StoredApplication = LoanApplication & { withdrawalHash?: string };
+
+function publicApplication({ withdrawalHash: _private, ...application }: StoredApplication) {
+  return application;
 }
 
-function saveApplications(apps: LoanApplication[]): void {
-  const dir = path.dirname(DATA_FILE);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  const tmpFile = `${DATA_FILE}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(apps, null, 2), 'utf-8');
-  fs.renameSync(tmpFile, DATA_FILE);
+function cookieName(id: string) {
+  return `withdraw_${id}`;
 }
 
-function loadOrSeedApplications(): LoanApplication[] {
+function hasWithdrawalKey(cookie: string | undefined, application: StoredApplication) {
+  const prefix = cookieName(application.id) + '=';
+  const value = cookie?.split(';').map(part => part.trim()).find(part => part.startsWith(prefix))?.slice(prefix.length);
+  return Boolean(value && application.withdrawalHash &&
+    createHash('sha256').update(value).digest('hex') === application.withdrawalHash);
+}
+
+function loadApplications(): StoredApplication[] {
   try {
-    if (fs.existsSync(DATA_FILE)) {
-      const raw = fs.readFileSync(DATA_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed as LoanApplication[];
-      }
-    }
-  } catch (err) {
-    console.warn('Could not read existing applications.json; reseeding defaults.', err);
+    if (!existsSync(STORAGE_FILE)) return INITIAL_LENDER_QUEUE.map((app) => ({ ...app }));
+    const parsed: unknown = JSON.parse(readFileSync(STORAGE_FILE, 'utf8'));
+    if (!Array.isArray(parsed)) throw new Error('Saved applications are not an array');
+    return parsed as LoanApplication[];
+  } catch (error) {
+    console.error('Failed to load demo applications:', error);
+    // Avoid overwriting a corrupt database file; stop rather than silently lose applications.
+    throw new Error('Application storage could not be loaded. Check .demo-data/applications.json');
   }
-
-  const seeded = structuredClone(INITIAL_LENDER_QUEUE);
-  saveApplications(seeded);
-  return seeded;
 }
 
-async function createApp() {
+let applications = loadApplications();
+
+function persistApplications(next: StoredApplication[]) {
+  mkdirSync(DATA_DIRECTORY, { recursive: true });
+  const temporaryFile = `${STORAGE_FILE}.tmp`;
+  writeFileSync(temporaryFile, JSON.stringify(next, null, 2), 'utf8');
+  renameSync(temporaryFile, STORAGE_FILE);
+  applications = next;
+}
+
+function stringValue(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
 
-  let applications: LoanApplication[] = loadOrSeedApplications();
+  // These are HACKATHON DEMO endpoints. They are not secured production credit APIs.
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', mode: 'synthetic-demo' });
+  });
 
   // ML scoring: default probability -> score/tier, reason codes, knock-outs, formula-based terms.
   app.post('/api/score', (req, res) => {
@@ -80,106 +116,134 @@ async function createApp() {
   });
 
   app.get('/api/applications', (_req, res) => {
-    res.json({ applications });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ applications: applications.map(publicApplication) });
   });
 
   app.post('/api/applications', (req, res) => {
-    const body = req.body as Partial<LoanApplication>;
-    const normalizedMobile = normalizeMobile(body.mobileNumber);
+    const body = req.body as Record<string, unknown> | undefined;
+    const name = stringValue(body?.businessName);
+    const mobile = stringValue(body?.mobileNumber).replace(/\D/g, '');
+    const requestedLoan = body?.requestedLoan;
+    const schedule = body?.preferredRepaymentSchedule;
 
-    if (
-      !body.businessName ||
-      !normalizedMobile ||
-      typeof body.requestedLoan !== 'number' ||
-      !body.signals
-    ) {
-      res.status(400).json({
-        error: 'businessName, mobileNumber, requestedLoan, and signals are required.',
-      });
+    if (name.length < 2 || name.length > 120 || !/^\d{10}$/.test(mobile)) {
+      res.status(400).json({ error: 'Provide a business name and a 10-digit mobile number.' });
+      return;
+    }
+    if (typeof requestedLoan !== 'number' || !Number.isFinite(requestedLoan) ||
+      requestedLoan < 10000 || requestedLoan > 500000) {
+      res.status(400).json({ error: 'Loan amount must be between 10000 and 500000.' });
+      return;
+    }
+    if (!ALLOWED_SCHEDULES.includes(schedule as RepaymentSchedule)) {
+      res.status(400).json({ error: 'Invalid repayment schedule.' });
       return;
     }
 
-    const existingIndex = applications.findIndex(
-      (item) => normalizeMobile(item.mobileNumber) === normalizedMobile
+    // Never trust financial signals supplied by the browser; regenerate demo signals server-side.
+    const account = createSyntheticBorrowerAccount(name, mobile);
+    const existing = applications.find(
+      (item) => item.source === 'borrower-consent' && item.mobileNumber === mobile
     );
+    if (existing?.withdrawalHash && !hasWithdrawalKey(req.headers.cookie, existing)) {
+      res.status(403).json({ error: 'Use the browser that submitted this request.' });
+      return;
+    }
+    const withdrawalKey = existing ? undefined : randomUUID();
+    const changed = !existing || existing.requestedLoan !== requestedLoan ||
+      existing.preferredRepaymentSchedule !== schedule || existing.businessName !== account.businessName;
 
-    const existing = existingIndex >= 0 ? applications[existingIndex] : null;
-    const isUpdate = existing !== null;
-    const id = existing ? existing.id : `app-${crypto.randomUUID()}`;
-    const referenceCode = body.referenceCode || `AA-${normalizedMobile.slice(-4)}`;
-
-    const record: LoanApplication = {
-      id,
-      referenceCode,
+    const saved: StoredApplication = {
+      withdrawalHash: withdrawalKey ? createHash('sha256').update(withdrawalKey).digest('hex') : existing?.withdrawalHash,
+      id: existing?.id ?? `app-${randomUUID()}`,
+      referenceCode: existing?.referenceCode ?? `AA-${randomUUID().slice(0, 8).toUpperCase()}`,
       profileId: 'borrower-personal',
-      businessName: body.businessName,
-      businessType: body.businessType ?? existing?.businessType ?? 'MSME',
-      accountMask: body.accountMask ?? existing?.accountMask ?? '',
-      aaHandle: body.aaHandle ?? existing?.aaHandle,
-      mobileNumber: body.mobileNumber,
-      location: body.location ?? existing?.location ?? '',
-      sectorNote: body.sectorNote ?? existing?.sectorNote ?? '',
-      aaSourceLabel: body.aaSourceLabel ?? existing?.aaSourceLabel ?? '',
+      businessName: account.businessName,
+      businessType: account.businessType,
+      accountMask: account.accountMask,
+      aaHandle: account.aaHandle,
+      mobileNumber: mobile,
+      location: account.location,
+      sectorNote: account.sectorNote,
+      aaSourceLabel: account.aaSourceLabel,
       source: 'borrower-consent',
-      consentGrantedAt: body.consentGrantedAt ?? new Date().toISOString(),
-      reviewStatus: existing ? existing.reviewStatus : 'Pending Review',
-      ...(existing?.decisionPartnerId
-        ? { decisionPartnerId: existing.decisionPartnerId }
-        : {}),
-      ...(existing?.decisionAt ? { decisionAt: existing.decisionAt } : {}),
-      requestedLoan: body.requestedLoan,
-      preferredRepaymentSchedule: body.preferredRepaymentSchedule,
-      signals: { ...body.signals },
+      consentGrantedAt: `Submitted ${new Date().toISOString()}`,
+      reviewStatus: changed ? 'Pending Review' : (existing?.reviewStatus ?? 'Pending Review'),
+      requestedLoan,
+      preferredRepaymentSchedule: schedule as RepaymentSchedule,
+      signals: account.signals,
     };
 
-    applications = [record, ...applications.filter((item) => item.id !== id)];
-    saveApplications(applications);
-
-    res.status(isUpdate ? 200 : 201).json({ application: record, isUpdate });
+    try {
+      persistApplications([saved, ...applications.filter((item) => item.id !== saved.id)]);
+      if (withdrawalKey) {
+        res.cookie(cookieName(saved.id), withdrawalKey, {
+          httpOnly: true, sameSite: 'strict', secure: req.secure,
+          path: '/api/applications', maxAge: 365 * 24 * 60 * 60 * 1000,
+        });
+      }
+      res.status(existing ? 200 : 201).json({ application: publicApplication(saved), isUpdate: Boolean(existing) });
+    } catch (error) {
+      console.error('Could not persist application:', error);
+      res.status(500).json({ error: 'Could not save application.' });
+    }
   });
 
   app.patch('/api/applications/:id/decision', (req, res) => {
-    const { id } = req.params;
-    const { partnerId, status } = req.body as {
-      partnerId?: string;
-      status?: UnderwriterStatus;
-    };
-
-    if (!status || !VALID_UNDERWRITER_STATUSES.has(status)) {
-      res.status(400).json({ error: 'Invalid or missing underwriter status.' });
+    const partnerId = stringValue(req.body?.partnerId);
+    const status = req.body?.status as UnderwriterStatus;
+    if (partnerId.length < 4 || !ALLOWED_STATUSES.includes(status)) {
+      res.status(400).json({ error: 'Partner ID or decision status is invalid.' });
       return;
     }
-
-    if (typeof partnerId !== 'string' || !partnerId.trim()) {
-      res.status(400).json({ error: 'partnerId is required.' });
-      return;
-    }
-
-    const index = applications.findIndex((item) => item.id === id);
-    if (index === -1) {
+    const found = applications.find((item) => item.id === req.params.id);
+    if (!found) {
       res.status(404).json({ error: 'Application not found.' });
       return;
     }
+    const updated = { ...found, reviewStatus: status };
+    try {
+      persistApplications(applications.map((item) => item.id === updated.id ? updated : item));
+      res.json({ application: publicApplication(updated) });
+    } catch (error) {
+      console.error('Could not persist decision:', error);
+      res.status(500).json({ error: 'Could not save lender decision.' });
+    }
+  });
 
-    const updated: LoanApplication = {
-      ...applications[index],
-      reviewStatus: status,
-      decisionPartnerId: partnerId.trim(),
-      decisionAt: new Date().toISOString(),
-    };
+  app.delete('/api/applications/:id', (req, res) => {
+    const found = applications.find((item) => item.id === req.params.id);
+    if (!found) {
+      res.status(404).json({ error: 'Application not found.' });
+      return;
+    }
+    if (found.source !== 'borrower-consent') {
+      res.status(403).json({ error: 'Demo seed applications cannot be removed.' });
+      return;
+    }
+    if (!hasWithdrawalKey(req.headers.cookie, found)) {
+      res.status(403).json({ error: 'Withdrawal ownership could not be verified.' });
+      return;
+    }
+    try {
+      persistApplications(applications.filter((item) => item.id !== found.id));
+      res.clearCookie(cookieName(found.id), { path: '/api/applications' });
+      res.json({ deleted: true });
+    } catch (error) {
+      console.error('Could not withdraw application:', error);
+      res.status(500).json({ error: 'Could not withdraw application.' });
+    }
+  });
 
-    applications = applications.map((item) => (item.id === id ? updated : item));
-    saveApplications(applications);
-
-    res.json({ application: updated });
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Unknown API route.' });
   });
 
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+    app.get('*', (_req, res) => res.sendFile(path.join(distPath, 'index.html')));
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -190,8 +254,12 @@ async function createApp() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Pravah Credit server running on http://0.0.0.0:${PORT}`);
+    console.log(`FinSight AI demo server: http://localhost:${PORT}`);
+    console.log('Demo applications persisted in .demo-data/applications.json');
   });
 }
 
-createApp();
+void startServer().catch((error) => {
+  console.error('Failed to start FinSight AI server:', error);
+  process.exitCode = 1;
+});

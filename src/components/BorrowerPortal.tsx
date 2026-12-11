@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { TFunction } from 'i18next';
+import { withdrawalCopy } from '../withdrawalCopy';
 import { useTranslation } from 'react-i18next';
 import {
   BorrowerAccountProfile,
@@ -34,11 +35,9 @@ import {
 } from '../types/credit';
 import { evaluateMSMECredit } from '../utils/creditModel';
 import { formatCompactINR, formatINR } from '../utils/format';
-import { translateFinancial } from '../utils/financialTranslations';
 import { CashFlowChart } from './CashFlowChart';
 import { getPlainReadinessLabel, StabilityGauge } from './StabilityGauge';
 import { StarterTrancheLadderCard } from './StarterTrancheLadderCard';
-
 
 interface BorrowerPortalProps {
   step: BorrowerStep;
@@ -56,6 +55,8 @@ interface BorrowerPortalProps {
   onNotifyAaOtpSent: (formattedMobile: string, isResend: boolean) => void;
   onConsentApproved: () => void;
   onSubmitToPartnerLender: () => void;
+  isWithdrawing: boolean;
+  onWithdrawRequest: () => void;
   onRevokeConsent: () => void;
 }
 
@@ -230,77 +231,12 @@ export function BorrowerPortal({
   onNotifyAaOtpSent,
   onConsentApproved,
   onSubmitToPartnerLender,
+  isWithdrawing,
+  onWithdrawRequest,
   onRevokeConsent,
 }: BorrowerPortalProps) {
   const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage || i18n.language || 'en';
-  const tf = (text: string | null | undefined) => {
-    const locale = (i18n.language || language).toLowerCase().split(/[-_]/)[0];
-
-    if (!text || (locale !== 'hi' && locale !== 'kn')) {
-      return translateFinancial(text, language);
-    }
-
-    const hi = locale === 'hi';
-    const value = text.trim().replace(/\s+/g, ' ').replace(/[‐‑–—]/g, '-');
-
-    // Recommendation titles and the renewal badge.
-    switch (value.replace(/[.!]$/, '').toLowerCase()) {
-      case 'route more walk-in customers through your business upi qr':
-        return hi
-          ? 'दुकान पर आने वाले अधिक ग्राहकों से अपने बिज़नेस UPI QR पर भुगतान लें'
-          : 'ಅಂಗಡಿಗೆ ಬರುವ ಹೆಚ್ಚಿನ ಗ್ರಾಹಕರಿಂದ ನಿಮ್ಮ ವ್ಯಾಪಾರದ UPI QR ಮೂಲಕ ಪಾವತಿ ಸ್ವೀಕರಿಸಿ';
-
-      case 'preserve your monthly operating buffer through the repayment term':
-        return hi
-          ? 'ऋण चुकाने की पूरी अवधि में हर महीने कारोबार के खर्च के लिए पैसे अलग रखें'
-          : 'ಸಾಲ ಮರುಪಾವತಿಯ ಅವಧಿಯುದ್ದಕ್ಕೂ ಪ್ರತಿ ತಿಂಗಳು ವ್ಯಾಪಾರದ ಖರ್ಚಿಗೆ ಹಣ ಮೀಸಲಿಡಿ';
-
-      case 'step-up track':
-        return hi
-          ? 'अगली बार ऋण सीमा बढ़ाने की राह'
-          : 'ಮುಂದಿನ ಬಾರಿ ಸಾಲದ ಮಿತಿ ಹೆಚ್ಚಿಸಿಕೊಳ್ಳುವ ಮಾರ್ಗ';
-    }
-
-    // Keep the payer target supplied by the assessment, e.g. 80+.
-    const target = value.match(
-      /^target:\s*([\d,]+\+?)\s*payers\s*\/\s*(?:mo|month)\.?$/i,
-    );
-
-    if (target) {
-      return hi
-        ? `लक्ष्य: हर महीने ${target[1]} अलग-अलग भुगतानकर्ता`
-        : `ಗುರಿ: ತಿಂಗಳಿಗೆ ${target[1]} ಪ್ರತ್ಯೇಕ ಪಾವತಿದಾರರು`;
-    }
-
-    // Keep the threshold from the recommendation, e.g. "beyond 80".
-    const payerDetail = value.match(
-      /^growing verified monthly unique UPI payers beyond ([\d,]+) reduces buyer-concentration risk and strengthens your unique UPI payers score\.?$/i,
-    );
-
-    if (payerDetail) {
-      const count = payerDetail[1];
-
-      return hi
-        ? `हर महीने UPI से भुगतान करने वाले अलग-अलग सत्यापित ग्राहकों की संख्या ${count} से अधिक होने पर कुछ ही खरीदारों पर निर्भरता घटती है और आपका UPI भुगतानकर्ता स्कोर बेहतर होता है।`
-        : `ಪ್ರತಿ ತಿಂಗಳು UPI ಮೂಲಕ ಪಾವತಿಸುವ ಪ್ರತ್ಯೇಕ ದೃಢೀಕೃತ ಗ್ರಾಹಕರ ಸಂಖ್ಯೆ ${count} ಮೀರಿದರೆ, ಕೆಲವೇ ಖರೀದಿದಾರರ ಮೇಲಿನ ಅವಲಂಬನೆ ಕಡಿಮೆಯಾಗುತ್ತದೆ ಮತ್ತು ನಿಮ್ಮ UPI ಪಾವತಿದಾರರ ಅಂಕ ಸುಧಾರಿಸುತ್ತದೆ.`;
-    }
-
-    // Use this borrower's actual amount, including its existing ₹ formatting.
-    const bufferDetail = value.match(
-      /^keeping (.+?)\s*\/\s*(?:mo|month) free after scheduled repayments protects working capital and speeds up renewal step-ups\.?$/i,
-    );
-
-    if (bufferDetail) {
-      const amount = bufferDetail[1];
-
-      return hi
-        ? `तय किस्तें चुकाने के बाद हर महीने ${amount} अलग रखने से कारोबार चलाने के लिए पूँजी बची रहती है और नवीनीकरण के समय ऋण सीमा बढ़ाने में मदद मिलती है।`
-        : `ನಿಗದಿತ ಕಂತುಗಳನ್ನು ಪಾವತಿಸಿದ ನಂತರ ಪ್ರತಿ ತಿಂಗಳು ${amount} ಮೀಸಲಿಟ್ಟರೆ, ವ್ಯಾಪಾರ ನಡೆಸಲು ಬೇಕಾದ ಬಂಡವಾಳ ಉಳಿಯುತ್ತದೆ ಮತ್ತು ನವೀಕರಣದ ವೇಳೆ ಸಾಲದ ಮಿತಿಯನ್ನು ಹೆಚ್ಚಿಸಿಕೊಳ್ಳಲು ನೆರವಾಗುತ್ತದೆ.`;
-    }
-
-    return translateFinancial(text, language);
-  };
+  const copy = withdrawalCopy(i18n.language);
 
   const stepLabels: { id: BorrowerStep; num: string; label: string }[] = [
     { id: 'login', num: '01', label: t('borrower.step1Label') },
@@ -319,7 +255,24 @@ export function BorrowerPortal({
       { value: 'Monthly', label: t('common.rhythmMonthly'), helper: t('borrower.rhythmMonthlyHelper') },
     ];
 
-  const translateStatus = (status: string) => tf(status);
+  const translateTier = (tier: string) => {
+    if (tier === 'Strong') return t('common.tierStrong');
+    if (tier === 'Moderate') return t('common.tierModerate');
+    return t('common.tierWatchlist');
+  };
+
+  const translateStatus = (status: string) => {
+    switch (status) {
+      case 'Approved Terms':
+        return t('common.statusApproved');
+      case 'Starter Tranche Offered':
+        return t('common.statusStarter');
+      case 'Watchlist Hold':
+        return t('common.statusWatchlist');
+      default:
+        return t('common.statusPending');
+    }
+  };
 
   // Step 1 — Create New Borrower Account form state (preserved across Back navigation)
   const [shopNameInput, setShopNameInput] = useState<string>(account?.businessName ?? '');
@@ -390,7 +343,7 @@ export function BorrowerPortal({
   const plainInsights = useMemo(() => {
     if (!assessment) return null;
     return buildPlainLanguageInsights(assessment, requestedLoan, t);
-  }, [assessment, requestedLoan, t, language]);
+  }, [assessment, requestedLoan, t]);
 
   const formattedMobile = account ? formatIndianMobile(account.mobileNumber) : '';
 
@@ -928,7 +881,7 @@ export function BorrowerPortal({
                   <div className="flex items-center justify-between gap-2 py-3">
                     <dt className="text-[#5A6B61]">{t('borrower.yourLoanRequest')}</dt>
                     <dd className="font-mono font-semibold text-[#14221B] tabular-nums">
-                      {formatINR(requestedLoan)} · {tf(preferredRepaymentSchedule)}
+                      {formatINR(requestedLoan)} · {preferredRepaymentSchedule}
                     </dd>
                   </div>
                 </dl>
@@ -1241,12 +1194,24 @@ export function BorrowerPortal({
                   })}
                 </nav>
 
+                {submittedApplication && (
+                  <button
+                    type="button"
+                    disabled={isWithdrawing}
+                    onClick={onWithdrawRequest}
+                    className="rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {isWithdrawing ? copy.busy : copy.label}
+                  </button>
+                )}
+
                 {!isMobileFrame && (
                   <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-4 text-xs">
                     <p className="font-semibold text-[#14221B]">{t('borrower.quickActions')}</p>
                     <div className="mt-3 space-y-2">
                       <button
                         type="button"
+                        disabled={isWithdrawing}
                         onClick={handleSubmitApplication}
                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-3.5 py-2.5 text-xs font-semibold text-[#FAF8F4] transition-colors hover:bg-[#153D31] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E]"
                       >
@@ -1376,7 +1341,7 @@ export function BorrowerPortal({
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                               <span className="rounded-full bg-[#E7F0EC] px-3 py-1 font-semibold text-[#1B4D3E]">
                                 {t('borrower.healthTag', {
-                                  label: tf(getPlainReadinessLabel(assessment.readinessTier)),
+                                  label: getPlainReadinessLabel(assessment.readinessTier),
                                 })}
                               </span>
                               <span className="rounded-full border border-[#E6DFD1] bg-[#FAF8F4] px-3 py-1 text-[#43554B]">
@@ -1387,7 +1352,7 @@ export function BorrowerPortal({
                             </div>
 
                             <h2 className="font-display mt-3 text-xl font-semibold tracking-tight text-[#14221B] sm:text-2xl">
-                              {tf(plainInsights.headline)}
+                              {plainInsights.headline}
                             </h2>
                             <p className="mt-1.5 text-xs leading-relaxed text-[#43554B] sm:text-sm">
                               {assessment.recommendedLoanAmount > 0
@@ -1404,7 +1369,7 @@ export function BorrowerPortal({
                             <StabilityGauge
                               score={assessment.stabilityScore}
                               tier={assessment.readinessTier}
-                              subtitle={tf(getPlainReadinessLabel(assessment.readinessTier))}
+                              subtitle={getPlainReadinessLabel(assessment.readinessTier)}
                             />
                           </div>
                         </div>
@@ -1434,7 +1399,7 @@ export function BorrowerPortal({
                             <span className="text-sm font-normal text-[#6B7C72]"> / 100</span>
                           </p>
                           <p className="mt-1 text-xs text-[#43554B]">
-                            {tf(getPlainReadinessLabel(assessment.readinessTier))}
+                            {getPlainReadinessLabel(assessment.readinessTier)}
                           </p>
                         </div>
 
@@ -1488,7 +1453,7 @@ export function BorrowerPortal({
                           <p className="mt-1 font-mono text-xs text-[#43554B] tabular-nums">
                             {assessment.recommendedLoanAmount === 0
                               ? t('borrower.cardNotEligible')
-                              : `${formatINR(assessment.periodicInstalment)} (${tf(assessment.repaymentSchedule)}) · ${assessment.tenureMonths}m`}
+                              : `${formatINR(assessment.periodicInstalment)} (${assessment.repaymentSchedule}) · ${assessment.tenureMonths}m`}
                           </p>
                         </div>
 
@@ -1554,10 +1519,10 @@ export function BorrowerPortal({
                               />
                               <div className="min-w-0">
                                 <p className="text-xs font-semibold text-[#14221B]">
-                                  {tf(point.label)}
+                                  {point.label}
                                 </p>
                                 <p className="mt-0.5 text-xs leading-relaxed text-[#43554B]">
-                                  {tf(point.text)}
+                                  {point.text}
                                 </p>
                               </div>
                             </li>
@@ -1605,6 +1570,7 @@ export function BorrowerPortal({
                           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                             <button
                               type="button"
+                              disabled={isWithdrawing}
                               onClick={handleSubmitApplication}
                               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1B4D3E] px-5 py-3 text-xs font-semibold text-[#FAF8F4] transition-all duration-150 hover:bg-[#153D31] active:scale-[0.98] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
                             >
@@ -1731,14 +1697,14 @@ export function BorrowerPortal({
                             <li key={item.title} className="py-3 first:pt-0 last:pb-0">
                               <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <span className="text-xs font-semibold text-[#14221B]">
-                                  {tf(item.title)}
+                                  {item.title}
                                 </span>
                                 <span className="font-mono text-[11px] font-medium text-[#1B4D3E]">
-                                  {tf(item.targetMetric)}
+                                  {item.targetMetric}
                                 </span>
                               </div>
                               <p className="mt-1 text-xs leading-relaxed text-[#43554B]">
-                                {tf(item.detail)}
+                                {item.detail}
                               </p>
                             </li>
                           ))}
@@ -1862,6 +1828,7 @@ export function BorrowerPortal({
                         </p>
                         <button
                           type="button"
+                          disabled={isWithdrawing}
                           onClick={onRevokeConsent}
                           className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2B5AF] bg-[#FDF1EF] px-4 py-2.5 text-xs font-semibold text-[#A93B2F] transition-all duration-150 hover:bg-[#F9E2DE] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A93B2F]"
                         >

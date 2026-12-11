@@ -169,7 +169,7 @@ export interface ScoreResponse {
   features: ModelFeatures;
 }
 
-export class ValidationError extends Error {}
+export class ValidationError extends Error { }
 
 const REQUIRED_SIGNALS: (keyof ScoreSignals)[] = [
   'uniqueUpiPayersPerMonth',
@@ -185,7 +185,7 @@ export function validateRequest(body: unknown): ScoreRequest {
   if (!b || typeof b !== 'object' || !b.signals || typeof b.signals !== 'object') {
     throw new ValidationError('signals object is required.');
   }
-  const s = b.signals as Record<string, unknown>;
+  const s: Record<string, unknown> = { ...b.signals };
   for (const k of REQUIRED_SIGNALS) {
     if (typeof s[k] !== 'number' || !Number.isFinite(s[k] as number)) {
       throw new ValidationError(`signals.${k} must be a finite number.`);
