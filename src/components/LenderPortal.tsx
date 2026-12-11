@@ -36,6 +36,7 @@ interface LenderPortalProps {
   onAuthenticated: (partnerId: string) => void;
   onOpenApplication: (id: string) => void;
   onBackToQueue: () => void;
+  onReject: (appId: string) => Promise<void>;
   onReviewStatusChange: (appId: string, status: UnderwriterStatus) => void;
 }
 
@@ -50,6 +51,7 @@ export function LenderPortal({
   onAuthenticated,
   onOpenApplication,
   onBackToQueue,
+  onReject,
   onReviewStatusChange,
 }: LenderPortalProps) {
   const { t } = useTranslation();
@@ -280,6 +282,8 @@ export function LenderPortal({
               [selectedItem.application.id]: scenario,
             }))
           }
+          onReject={onReject}
+          onRejected={onBackToQueue}
           onReviewStatusChange={onReviewStatusChange}
         />
       </div>

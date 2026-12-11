@@ -41,9 +41,9 @@ const ALLOWED_STATUSES: UnderwriterStatus[] = [
   'Watchlist Hold',
 ];
 
-type StoredApplication = LoanApplication & { withdrawalHash?: string };
+type StoredApplication = LoanApplication & { withdrawalHash?: string; rejectedBy?: string[] };
 
-function publicApplication({ withdrawalHash: _private, ...application }: StoredApplication) {
+function publicApplication({ withdrawalHash: _private, rejectedBy: _rejectedBy, ...application }: StoredApplication) {
   return application;
 }
 
@@ -115,9 +115,11 @@ async function startServer() {
     res.json({ version: m.version, trainedOn: m.trained_on, features: m.features.map((f) => f.label) });
   });
 
-  app.get('/api/applications', (_req, res) => {
+  app.get('/api/applications', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ applications: applications.map(publicApplication) });
+    const partnerId = stringValue(req.query.partnerId).toUpperCase();
+    const rejectedIds = applications.filter(item => item.rejectedBy?.includes(partnerId)).map(item => item.id);
+    res.json({ applications: applications.map(publicApplication), rejectedIds });
   });
 
   app.post('/api/applications', (req, res) => {
@@ -162,6 +164,7 @@ async function startServer() {
       existing.preferredRepaymentSchedule !== schedule || existing.businessName !== account.businessName;
 
     const saved: StoredApplication = {
+      rejectedBy: existing?.rejectedBy,
       withdrawalHash: withdrawalKey ? createHash('sha256').update(withdrawalKey).digest('hex') : existing?.withdrawalHash,
       id: existing?.id ?? `app-${randomUUID()}`,
       referenceCode: existing?.referenceCode ?? `AA-${randomUUID().slice(0, 8).toUpperCase()}`,
@@ -195,6 +198,24 @@ async function startServer() {
       console.error('Could not persist application:', error);
       res.status(500).json({ error: 'Could not save application.' });
     }
+  });
+
+  app.put('/api/applications/:id/rejection', (req, res) => {
+    const partnerId = stringValue(req.body?.partnerId).toUpperCase();
+    if (partnerId.length < 4) {
+      res.status(400).json({ error: 'Invalid partner ID.' });
+      return;
+    }
+    const found = applications.find(item => item.id === req.params.id);
+    if (!found) {
+      res.status(404).json({ error: 'Application not found.' });
+      return;
+    }
+    if (!found.rejectedBy?.includes(partnerId)) {
+      const updated = { ...found, rejectedBy: [...(found.rejectedBy ?? []), partnerId] };
+      persistApplications(applications.map(item => item.id === found.id ? updated : item));
+    }
+    res.sendStatus(204);
   });
 
   app.patch('/api/applications/:id/decision', (req, res) => {
