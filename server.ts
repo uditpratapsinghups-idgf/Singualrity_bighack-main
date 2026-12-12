@@ -11,6 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerExplainRoute } from './server/explain';
+import { registerChatRoute } from './server/chat';
 
 import {
   createSyntheticBorrowerAccount,
@@ -117,6 +118,7 @@ async function startServer() {
   });
 
   registerExplainRoute(app);
+  registerChatRoute(app);
 
   app.get('/api/applications', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

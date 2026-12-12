@@ -10,6 +10,7 @@ import { IntroScreen } from './components/IntroScreen';
 import { LenderPortal } from './components/LenderPortal';
 import { LiveWaveCanvas } from './components/LiveWaveCanvas';
 import { ToastContainer } from './components/ToastContainer';
+import { ChatWidget } from './components/ChatWidget';
 import {
   createSyntheticBorrowerAccount,
   INITIAL_LENDER_QUEUE,
@@ -757,6 +758,8 @@ export default function App() {
         {!isMobileFrame && (
           <ToastContainer toasts={toasts} isMobileFrame={false} onDismiss={dismissToast} />
         )}
+
+        <ChatWidget />
       </div>
     </MotionConfig>
   );
