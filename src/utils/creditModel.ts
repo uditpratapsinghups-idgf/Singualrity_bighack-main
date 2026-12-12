@@ -55,6 +55,9 @@ export function applyStressTest(
   const cashDepositCompression = Math.round((stress.inflowDipPercent / 100) * 28);
 
   return {
+    // Keep every field the stress test does not shock (negative-balance days, existing EMI,
+    // business age, UPI share). Dropping them made the lender score differ from the borrower score.
+    ...base,
     uniqueUpiPayersPerMonth: Math.max(
       1,
       Math.round(base.uniqueUpiPayersPerMonth * (1 - (stress.inflowDipPercent / 100) * 0.45))
