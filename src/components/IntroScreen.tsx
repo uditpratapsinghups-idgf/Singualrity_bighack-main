@@ -14,8 +14,6 @@ interface IntroScreenProps {
   onExplore: () => void;
 }
 
-const NAV_ITEMS = ['Home'];
-
 const LIVE_TICKER_ITEMS = [
   'Zero collateral required',
   'Cash-flow based credit readiness',
@@ -59,28 +57,6 @@ export function IntroScreen({
           showLiveBadge={true}
         />
 
-        {/* Center Glass Pill Navigation */}
-        {!isMobileFrame && (
-          <nav
-            aria-label="Primary navigation"
-            className="hidden lg:flex items-center rounded-full border border-[#E8DCC4]/15 bg-[#14291D]/75 p-1 backdrop-blur-md"
-          >
-            {NAV_ITEMS.map((item, idx) => (
-              <button
-                key={item}
-                type="button"
-                onClick={onExplore}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${idx === 0
-                    ? 'bg-[#8B5CF6] text-white shadow-[0_0_18px_rgba(139,92,246,0.65)]'
-                    : 'text-[#E8DCC4]/80 hover:bg-[#E8DCC4]/10 hover:text-[#E8DCC4]'
-                  }`}
-              >
-                {item}
-              </button>
-            ))}
-          </nav>
-        )}
-
         {/* Right Controls */}
         <div className="flex items-center gap-2">
           {!isMobileFrame && (
@@ -123,6 +99,16 @@ export function IntroScreen({
           >
             Get started
           </button>
+
+          {!isMobileFrame && (
+            <button
+              type="button"
+              onClick={onExplore}
+              className="hidden lg:inline-flex whitespace-nowrap px-2 text-sm font-medium text-[#E8DCC4] underline decoration-[#E8DCC4]/60 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+            >
+              About us
+            </button>
+          )}
 
           <LanguageSwitcher compact={isMobileFrame} />
         </div>
