@@ -205,6 +205,9 @@ export function validateRequest(body: unknown): ScoreRequest {
 }
 
 // ---------------------------------------------------------------- feature building
+/** Fixed tenure used only to compute the repayment-burden feature of the score. */
+const SCORING_TENURE_MONTHS = 12;
+
 function pickTenure(requestedLoan: number, strongTier: boolean, ko: boolean, starter: boolean): number {
   if (ko) return 6;
   if (starter) return 12;
@@ -289,9 +292,10 @@ export function scoreBorrower(req: ScoreRequest, model = loadModel()): ScoreResp
   const isCashHeavyProfile = s.uniqueUpiPayersPerMonth < CASH_HEAVY_UPI_THRESHOLD;
   const starterActive = isCashHeavyProfile && !koSurplus;
 
-  // 2. ML default probability on the requested loan
-  const tenureMonths = pickTenure(requestedLoan, false, anyKo, starterActive);
-  const { features, imputed } = buildFeatures(s, requestedLoan, tenureMonths, model);
+  // 2. ML default probability on the requested loan.
+  // The score is computed at one fixed tenure so it does not jump when the loan amount crosses a
+  // tenure band (45k / 90k / 180k / 320k). The loan amount still moves the score smoothly.
+  const { features, imputed } = buildFeatures(s, requestedLoan, SCORING_TENURE_MONTHS, model);
   const { pd, contributions, score, tier } = predictFromFeatures(features, model);
 
   // Tenure for larger loans depends on tier; refine once we know it (does not change PD inputs for <=180k)
