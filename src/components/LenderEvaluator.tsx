@@ -1,3 +1,4 @@
+import { CgtmsePanel } from './CgtmsePanel';
 import { displayScore } from '../utils/mlScore';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -899,8 +900,9 @@ export function LenderEvaluator({
                   .trim()}
               </p>
             </div>
-
           </div>
+
+          <CgtmsePanel />
         </div>
 
         {/* Reasons Behind Assessment */}
