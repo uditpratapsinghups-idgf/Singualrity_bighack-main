@@ -45,32 +45,22 @@ const UI: Record<Lang, { title: string; hint: string; placeholder: string; think
 
 // Reads the visible text of the page. Typed values are never sent, only "filled" or "empty".
 function getPageContext(): string {
-  const seen = new Set<string>();
-  const lines: string[] = [];
-  const add = (s: string) => {
-    const t = s.replace(/\s+/g, ' ').trim();
-    if (t && t.length <= 300 && !seen.has(t)) {
-      seen.add(t);
-      lines.push(t);
-    }
-  };
-  add('Page: ' + window.location.pathname + window.location.hash);
-  const nodes = document.querySelectorAll<HTMLElement>(
-    'h1,h2,h3,h4,label,button,a,p,li,th,td,[role="alert"],[role="status"],input,textarea,select'
-  );
-  for (const el of Array.from(nodes)) {
-    if (el.closest('[data-chat-widget]')) continue;
-    if (el.getClientRects().length === 0) continue;
-    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
-      const hint = el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name') || el.type;
-      add('[field: ' + hint + ', ' + (el.value ? 'filled' : 'empty') + (el.disabled ? ', disabled' : '') + ']');
-    } else {
-      const text = el.innerText || el.textContent || '';
-      add(el instanceof HTMLButtonElement && el.disabled ? text + ' (disabled button)' : text);
-    }
-    if (lines.join('\n').length > 4000) break;
+  const lines: string[] = ['Page: ' + window.location.pathname + window.location.hash];
+  const visible = (el: Element) =>
+    !el.closest('[data-chat-widget]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  document.querySelectorAll<HTMLInputElement>('input,textarea,select').forEach((el) => {
+    if (!visible(el) || el.type === 'hidden') return;
+    const hint = el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('name') || el.type;
+    lines.push('[field: ' + hint + ', ' + (el.value ? 'filled' : 'empty') + ']');
+  });
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const el = walker.currentNode.parentElement;
+    const text = (walker.currentNode.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!el || !text || el.closest('script,style,noscript,textarea,select') || !visible(el)) continue;
+    lines.push(text);
   }
-  return lines.join('\n').slice(0, 4000);
+  return lines.join('\n').slice(0, 8000);
 }
 
 // Scrolls to an element whose text, label or placeholder matches, and makes it glow for 4 seconds.
