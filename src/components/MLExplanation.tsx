@@ -78,7 +78,7 @@ export function MLExplanation({ signals, requestedLoan, audience }: MLExplanatio
       {text && (
         <p
           className={`mt-3 whitespace-pre-line text-sm leading-relaxed ${
-            audience === 'lender' ? 'text-[#E8D5B5]' : 'text-[#2A3B32]'
+            audience === 'lender' ? 'text-[#E8D5B5]!' : 'el-on-dark text-[#E8DCC4]!'
           }`}
           aria-live="polite"
         >
