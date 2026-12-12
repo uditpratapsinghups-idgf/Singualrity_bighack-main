@@ -100,16 +100,6 @@ export function IntroScreen({
             Get started
           </button>
 
-          {!isMobileFrame && (
-            <button
-              type="button"
-              onClick={onExplore}
-              className="hidden lg:inline-flex whitespace-nowrap px-2 text-sm font-medium text-[#E8DCC4] underline decoration-[#E8DCC4]/60 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
-            >
-              About us
-            </button>
-          )}
-
           <LanguageSwitcher compact={isMobileFrame} />
         </div>
       </header>
