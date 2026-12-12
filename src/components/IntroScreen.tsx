@@ -140,7 +140,7 @@ export function IntroScreen({
           transition={{ duration: 0.35 }}
           className="flex flex-wrap items-center justify-center gap-2"
         >
-          {['Zero collateral', 'Instant approval', 'Quick disbursal'].map((label) => (
+          {['Zero collateral', 'No CIBIL required', 'Loans up to ₹5 lakh'].map((label) => (
             <span
               key={label}
               className="inline-flex items-center rounded-full border border-[#E8DCC4]/16 bg-[#14291D]/65 px-3.5 py-1 text-[11px] font-medium text-[#E8DCC4]/85 backdrop-blur-sm"
