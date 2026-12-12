@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Briefcase, CheckCircle2, Store } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { EasyLendLogo } from './EasyLendLogo';
 
 interface HomeScreenProps {
   isMobileFrame: boolean;
@@ -48,7 +49,7 @@ export function HomeScreen({
           className={`font-display font-bold tracking-tight text-[#E8DCC4] text-balance ${isMobileFrame ? 'text-3xl leading-tight' : 'text-4xl sm:text-6xl leading-[1.06]'
             }`}
         >
-          Welcome to easylend
+          Welcome to <EasyLendLogo />
         </h1>
       </div>
 

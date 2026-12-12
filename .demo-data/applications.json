@@ -1,5 +1,37 @@
 [
   {
+    "withdrawalHash": "73c643e297a2ff7204dd805453a8eda44d8c8d2521245aedb7c8397e50724e82",
+    "id": "app-141419d1-a33a-4873-9477-efe22d84bfdb",
+    "referenceCode": "AA-D2203E01",
+    "profileId": "borrower-personal",
+    "businessName": "AREN ENT",
+    "businessType": "Tailoring & apparel unit",
+    "accountMask": "AA-FIP · XXXX 2758",
+    "aaHandle": "7689472758@finvu",
+    "mobileNumber": "7689472758",
+    "location": "Coimbatore, Tamil Nadu",
+    "sectorNote": "Synthetic Data · Bank & UPI cash-flow profile seeded from AA handle",
+    "aaSourceLabel": "Synthetic RBI AA (Bank FIP · NPCI UPI)",
+    "source": "borrower-consent",
+    "consentGrantedAt": "Submitted 2026-12-12T01:11:05.275Z",
+    "reviewStatus": "Pending Review",
+    "requestedLoan": 440000,
+    "preferredRepaymentSchedule": "Monthly",
+    "signals": {
+      "uniqueUpiPayersPerMonth": 181,
+      "nachBounces6m": 0,
+      "inflowOutflowCv": 0.26,
+      "minToAvgBalanceRatio": 0.44,
+      "cashDepositRegularity": 87,
+      "avgMonthlyInflow": 118000,
+      "avgMonthlyOutflow": 82000,
+      "negativeBalanceDays": 4,
+      "existingEmiMonthly": 0,
+      "businessAgeMonths": 88,
+      "upiSharePercent": 66
+    }
+  },
+  {
     "id": "app-kirana",
     "referenceCode": "AA-2041",
     "profileId": "kirana",

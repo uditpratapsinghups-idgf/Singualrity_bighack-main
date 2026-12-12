@@ -571,20 +571,20 @@ export function BorrowerPortal({
                 <li key={item.id} className="flex min-w-0 items-center gap-2">
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-all ${isCompleted
-                        ? 'bg-[#E8DCC4] text-[#1F3D2B]'
-                        : isCurrent
-                          ? 'bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.7)]'
-                          : 'border border-[#E8DCC4]/15 bg-[#1F3D2B] text-[#E8DCC4]/45'
+                      ? 'bg-[#E8DCC4] text-[#1F3D2B]'
+                      : isCurrent
+                        ? 'bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.7)]'
+                        : 'border border-[#E8DCC4]/15 bg-[#1F3D2B] text-[#E8DCC4]/45'
                       }`}
                   >
                     {isCompleted ? '✓' : item.num}
                   </span>
                   <span
                     className={`truncate text-xs ${isCurrent
-                        ? 'font-semibold text-[#E8DCC4]'
-                        : isCompleted
-                          ? 'font-medium text-[#C4B5FD]'
-                          : 'text-[#E8DCC4]/45'
+                      ? 'font-semibold text-[#E8DCC4]'
+                      : isCompleted
+                        ? 'font-medium text-[#C4B5FD]'
+                        : 'text-[#E8DCC4]/45'
                       } ${isMobileFrame && !isCurrent ? 'hidden' : ''}`}
                   >
                     {item.label}
@@ -832,8 +832,8 @@ export function BorrowerPortal({
                           type="button"
                           onClick={() => onRequestedLoanChange(amount)}
                           className={`rounded-xl border px-2 py-2 font-mono text-xs font-semibold tabular-nums transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] ${active
-                              ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.45)]'
-                              : 'border-[#1F3D2B]/18 bg-[#F5EFE3] text-[#1F3D2B] hover:border-[#8B5CF6]'
+                            ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.45)]'
+                            : 'border-[#1F3D2B]/18 bg-[#F5EFE3] text-[#1F3D2B] hover:border-[#8B5CF6]'
                             }`}
                         >
                           {formatCompactINR(amount)}
@@ -870,8 +870,8 @@ export function BorrowerPortal({
                           aria-checked={active}
                           onClick={() => onPreferredScheduleChange(option.value)}
                           className={`rounded-2xl border-2 p-3.5 text-left transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] ${active
-                              ? 'border-[#8B5CF6] bg-[#8B5CF6]/14 shadow-[0_0_18px_-4px_rgba(139,92,246,0.45)]'
-                              : 'border-[#1F3D2B]/15 bg-[#F5EFE3] hover:border-[#8B5CF6]/55'
+                            ? 'border-[#8B5CF6] bg-[#8B5CF6]/14 shadow-[0_0_18px_-4px_rgba(139,92,246,0.45)]'
+                            : 'border-[#1F3D2B]/15 bg-[#F5EFE3] hover:border-[#8B5CF6]/55'
                             }`}
                         >
                           <div className="flex items-center justify-between gap-1">
@@ -1035,10 +1035,10 @@ export function BorrowerPortal({
                           <li
                             key={stageLabel}
                             className={`flex items-center gap-1.5 ${done
-                                ? 'text-[#1F3D2B]'
-                                : active
-                                  ? 'font-semibold text-[#6D28D9]'
-                                  : 'text-[#3B5B47]/65'
+                              ? 'text-[#1F3D2B]'
+                              : active
+                                ? 'font-semibold text-[#6D28D9]'
+                                : 'text-[#3B5B47]/65'
                               }`}
                           >
                             <span className="font-mono">{done ? '✓' : active ? '→' : '·'}</span>
@@ -1273,14 +1273,14 @@ export function BorrowerPortal({
                         }}
                         aria-current={active ? 'page' : undefined}
                         className={`flex items-center gap-2 rounded-xl text-xs font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] ${isMobileFrame
-                            ? `justify-center px-2 py-2 ${active
-                              ? 'bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.55)]'
-                              : 'text-[#E8DCC4]/75 hover:text-[#E8DCC4]'
-                            }`
-                            : `w-full px-3.5 py-2.5 text-left ${active
-                              ? 'bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.55)]'
-                              : 'text-[#E8DCC4]/80 hover:bg-[#1F3D2B] hover:text-[#E8DCC4]'
-                            }`
+                          ? `justify-center px-2 py-2 ${active
+                            ? 'bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.55)]'
+                            : 'text-[#E8DCC4]/75 hover:text-[#E8DCC4]'
+                          }`
+                          : `w-full px-3.5 py-2.5 text-left ${active
+                            ? 'bg-[#8B5CF6] text-white shadow-[0_0_16px_rgba(139,92,246,0.55)]'
+                            : 'text-[#E8DCC4]/80 hover:bg-[#1F3D2B] hover:text-[#E8DCC4]'
+                          }`
                           }`}
                       >
                         <Icon
@@ -1474,8 +1474,8 @@ export function BorrowerPortal({
                       <div className="rounded-3xl border border-[#8B5CF6]/35 bg-[#E8DCC4] p-5 text-[#1F3D2B] shadow-[0_24px_54px_-24px_rgba(0,0,0,0.55)] sm:p-7">
                         <div
                           className={`flex gap-6 ${isMobileFrame
-                              ? 'flex-col items-center text-center'
-                              : 'flex-col items-start justify-between sm:flex-row sm:items-center'
+                            ? 'flex-col items-center text-center'
+                            : 'flex-col items-start justify-between sm:flex-row sm:items-center'
                             }`}
                         >
                           <div className={isMobileFrame ? 'order-2 w-full' : 'min-w-0 flex-1'}>
@@ -1531,8 +1531,8 @@ export function BorrowerPortal({
                       {/* 6 Plain-Language Financial Summary Cards */}
                       <div
                         className={`grid gap-3.5 ${isMobileFrame
-                            ? 'grid-cols-1'
-                            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                          ? 'grid-cols-1'
+                          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
                           }`}
                       >
                         <div className="rounded-2xl border border-[#1F3D2B]/15 bg-[#E8DCC4] p-4 text-[#1F3D2B] sm:p-5">
@@ -1578,8 +1578,8 @@ export function BorrowerPortal({
                           </p>
                           <p
                             className={`mt-2 font-mono text-2xl font-bold tabular-nums ${assessment.monthlyNetSurplus > 0
-                                ? 'text-[#1F3D2B]'
-                                : 'text-[#A93B2F]'
+                              ? 'text-[#1F3D2B]'
+                              : 'text-[#A93B2F]'
                               }`}
                           >
                             {assessment.monthlyNetSurplus < 0
@@ -1669,10 +1669,10 @@ export function BorrowerPortal({
                             >
                               <span
                                 className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${point.tone === 'good'
-                                    ? 'bg-[#8B5CF6] shadow-[0_0_8px_rgba(139,92,246,0.8)]'
-                                    : point.tone === 'care'
-                                      ? 'bg-[#F59E0B]'
-                                      : 'bg-[#E8DCC4]/70'
+                                  ? 'bg-[#8B5CF6] shadow-[0_0_8px_rgba(139,92,246,0.8)]'
+                                  : point.tone === 'care'
+                                    ? 'bg-[#F59E0B]'
+                                    : 'bg-[#E8DCC4]/70'
                                   }`}
                                 aria-hidden="true"
                               />
@@ -1835,10 +1835,10 @@ export function BorrowerPortal({
                             </dt>
                             <dd
                               className={`mt-1 font-mono text-sm font-bold tabular-nums ${assessment.effectiveSignals.nachBounces6m > 2
-                                  ? 'text-[#A93B2F]'
-                                  : assessment.effectiveSignals.nachBounces6m > 0
-                                    ? 'text-[#B96B2B]'
-                                    : 'text-[#6D28D9]'
+                                ? 'text-[#A93B2F]'
+                                : assessment.effectiveSignals.nachBounces6m > 0
+                                  ? 'text-[#B96B2B]'
+                                  : 'text-[#6D28D9]'
                                 }`}
                             >
                               {t('borrower.metricMissedCount', {
@@ -2011,8 +2011,8 @@ export function BorrowerPortal({
                                 type="button"
                                 onClick={() => onRequestedLoanChange(amount)}
                                 className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-semibold tabular-nums transition-colors ${active
-                                    ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white'
-                                    : 'border-[#1F3D2B]/18 bg-[#F5EFE3] text-[#1F3D2B] hover:border-[#8B5CF6]'
+                                  ? 'border-[#8B5CF6] bg-[#8B5CF6] text-white'
+                                  : 'border-[#1F3D2B]/18 bg-[#F5EFE3] text-[#1F3D2B] hover:border-[#8B5CF6]'
                                   }`}
                               >
                                 {formatCompactINR(amount)}

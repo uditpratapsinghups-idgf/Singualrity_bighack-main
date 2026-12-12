@@ -50,8 +50,15 @@ export function MLExplanation({ signals, requestedLoan, audience }: MLExplanatio
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#1B4D3E]" aria-hidden="true" />
-          <h2 className="font-display text-lg font-semibold text-[#14221B]">
+          <Sparkles
+            className={`h-4 w-4 ${audience === 'lender' ? 'text-[#E8D5B5]' : 'text-[#1B4D3E]'}`}
+            aria-hidden="true"
+          />
+          <h2
+            className={`font-display text-lg font-semibold ${
+              audience === 'borrower' ? 'el-on-dark text-[#E8DCC4]' : 'text-[#E8D5B5]'
+            }`}
+          >
             {audience === 'borrower' ? 'What this means for you' : 'Analyst note'}
           </h2>
         </div>
@@ -59,7 +66,9 @@ export function MLExplanation({ signals, requestedLoan, audience }: MLExplanatio
           type="button"
           onClick={explain}
           disabled={loading}
-          className="inline-flex items-center gap-2 rounded-full bg-[#1B4D3E] px-4 py-2 text-xs font-semibold text-[#FAF8F4] transition-colors hover:bg-[#143B2F] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2"
+          className={`inline-flex items-center gap-2 rounded-full bg-[#1B4D3E] px-4 py-2 text-xs font-semibold ${
+            audience === 'lender' ? 'text-[#E8D5B5]!' : 'text-[#FAF8F4]'
+          } transition-colors hover:bg-[#143B2F] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] focus-visible:ring-offset-2`}
         >
           {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
           {text ? 'Explain again' : 'Explain this score'}
@@ -67,7 +76,12 @@ export function MLExplanation({ signals, requestedLoan, audience }: MLExplanatio
       </div>
 
       {text && (
-        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#2A3B32]" aria-live="polite">
+        <p
+          className={`mt-3 whitespace-pre-line text-sm leading-relaxed ${
+            audience === 'lender' ? 'text-[#E8D5B5]' : 'text-[#2A3B32]'
+          }`}
+          aria-live="polite"
+        >
           {text}
         </p>
       )}
@@ -77,7 +91,11 @@ export function MLExplanation({ signals, requestedLoan, audience }: MLExplanatio
         </p>
       )}
       {!text && !error && !loading && (
-        <p className="mt-2 text-xs text-[#43554B]">
+        <p
+          className={`mt-2 text-xs ${
+            audience === 'borrower' ? 'el-on-dark text-[#E8DCC4]' : 'text-[#E8D5B5]'
+          }`}
+        >
           Written by an AI assistant from the model's numbers only. It does not change the score.
         </p>
       )}

@@ -1,3 +1,5 @@
+import { EasyLendLogo } from './EasyLendLogo';
+
 interface BrandMarkProps {
   size?: 'sm' | 'md' | 'lg';
   tone?: 'dark' | 'light';
@@ -43,12 +45,7 @@ export function BrandMark({
 
       <span className="flex flex-col leading-none">
         <span className="flex items-center gap-2">
-          <span
-            className={`font-bold tracking-tight ${textSize} ${tone === 'dark' ? 'text-[#1F3D2B]' : 'text-[#E8DCC4]'
-              }`}
-          >
-            easylend
-          </span>
+          <EasyLendLogo className={`tracking-tight ${textSize}`} />
 
           {showLiveBadge && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#8B5CF6]/45 bg-[#8B5CF6]/20 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#E8DCC4]">

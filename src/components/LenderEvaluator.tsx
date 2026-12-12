@@ -736,19 +736,19 @@ export function LenderEvaluator({
 
           {/* Recommended Amount */}
 
-          <div className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/55 p-5">
+          <div className="rounded-2xl border border-[#E6DFD1] bg-[#FFFDF9] p-5">
 
-            <p className="text-xs font-semibold text-[#1B4D3E]">
+            <p className="text-xs font-semibold text-[#5A6B61]">
               {t('lender.suggestedSafeLimit')}
             </p>
 
-            <p className="mt-1.5 font-mono text-2xl font-bold text-[#1B4D3E]">
+            <p className="mt-1.5 font-mono text-2xl font-bold text-[#14221B]">
               {formatINR(
                 activeAssessment.recommendedLoanAmount
               )}
             </p>
 
-            <p className="mt-2 text-xs leading-relaxed text-[#2A3B32]">
+            <p className="mt-2 text-xs leading-relaxed text-[#5A6B61]">
               {activeAssessment.recommendedLoanAmount === 0
                 ? t('lender.pauseBorrowing')
                 : fitsRequestedLoan
@@ -1138,7 +1138,7 @@ export function LenderEvaluator({
 
         <div className="px-1">
 
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5A6B61]">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E8D5B5]">
             {t('lender.advancedHeading')}
           </p>
         </div>

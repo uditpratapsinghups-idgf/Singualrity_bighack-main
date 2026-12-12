@@ -307,18 +307,10 @@ export function LenderPortal({
   return (
     <div className="mx-auto max-w-[1240px] space-y-6 py-2 sm:py-4">
       {/* Top Lender Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1B4D3E]">
-            {t('lender.overviewEyebrow', { partnerId: partnerId || 'PRAVAH-NBFC-04' })}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-semibold text-[#14221B] sm:text-3xl">
-            {t('lender.deskTitle')}
-          </h1>
-        </div>
-        <p className="text-xs text-[#5A6B61]">
-          {t('lender.deskSub')}
-        </p>
+      <div>
+        <h1 className="font-display text-2xl font-semibold uppercase el-on-dark text-[#E8DCC4] sm:text-3xl">
+          {t('lender.deskTitle')}
+        </h1>
       </div>
 
       {/* 4 Clean Overview Summary Cards */}
@@ -350,12 +342,12 @@ export function LenderPortal({
             <p className="mt-1 text-xs text-[#5A6B61]">{t('lender.kpiWaitingSub')}</p>
           </div>
 
-          <div className="rounded-2xl border border-[#C8DDD2] bg-[#E7F0EC]/55 p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-2 text-[#1B4D3E]">
+          <div className="rounded-2xl border border-[#B7D3C2] bg-[#DDECE3] p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 text-[#174D3A]">
               <span className="text-xs font-semibold">{t('lender.kpiLowerRisk')}</span>
-              <ShieldCheck className="h-4 w-4 text-[#1B4D3E]" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[#174D3A]" aria-hidden="true" />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-[#1B4D3E] sm:text-3xl">
+            <p className="mt-2 font-mono text-2xl font-bold text-[#174D3A] sm:text-3xl">
               {lowerRiskCount}
             </p>
             <p className="mt-1 text-xs text-[#2A3B32]">{t('lender.kpiLowerRiskSub')}</p>

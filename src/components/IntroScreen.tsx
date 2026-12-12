@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { ViewMode } from '../types/credit';
 import { BrandMark } from './BrandMark';
+import { EasyLendLogo } from './EasyLendLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { LiveWaveCanvas } from './LiveWaveCanvas';
 
@@ -13,7 +14,7 @@ interface IntroScreenProps {
   onExplore: () => void;
 }
 
-const NAV_ITEMS = ['Home', 'Loans', 'About', 'FAQ'];
+const NAV_ITEMS = ['Home'];
 
 const LIVE_TICKER_ITEMS = [
   'Zero collateral required',
@@ -62,7 +63,7 @@ export function IntroScreen({
         {!isMobileFrame && (
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-1 rounded-full border border-[#E8DCC4]/15 bg-[#14291D]/75 p-1 backdrop-blur-md"
+            className="hidden lg:flex items-center rounded-full border border-[#E8DCC4]/15 bg-[#14291D]/75 p-1 backdrop-blur-md"
           >
             {NAV_ITEMS.map((item, idx) => (
               <button
@@ -210,7 +211,9 @@ export function IntroScreen({
               <div key={dup} className="flex items-center gap-8 pr-8">
                 <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-[#C4B5FD]">
                   <span className="h-2 w-2 rounded-full bg-[#8B5CF6] el-live-dot" />
-                  EASYLEND LIVE ENGINE
+                  <span>
+                    <EasyLendLogo weight="semibold" className="uppercase" /> LIVE ENGINE
+                  </span>
                 </span>
                 {LIVE_TICKER_ITEMS.map((item) => (
                   <span
