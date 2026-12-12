@@ -371,6 +371,7 @@
     "decisionSub": "Model recommendation: {{decision}}. Choose an application status below (simulated review workflow).",
     "approveTerms": "Approve Terms",
     "offerStarter": "Offer Starter Tranche",
+    "starterNotEligible": "Starter tranche is only for thin-UPI profiles (fewer than 25 monthly UPI payers). This borrower qualifies for standard sizing, so use Approve Terms.",
     "rejectRequest": "Reject request",
     "confirmReject": "Remove this request from your queue? Other lenders can still review it.",
     "rejectFailed": "Could not reject the request. Please try again.",
