@@ -1075,7 +1075,13 @@ export function LenderEvaluator({
                   'Starter Tranche Offered'
                 )
               }
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] ${application.reviewStatus ===
+              disabled={!activeAssessment.starterTrancheLadder.isActive}
+              title={
+                activeAssessment.starterTrancheLadder.isActive
+                  ? undefined
+                  : t('lender.starterNotEligible')
+              }
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-45 ${application.reviewStatus ===
                 'Starter Tranche Offered'
                 ? 'bg-[#256350] text-[#FAF8F4]'
                 : 'border border-[#C8DDD2] bg-white text-[#256350] hover:bg-[#E7F0EC]'
@@ -1102,6 +1108,12 @@ export function LenderEvaluator({
               {t('lender.rejectRequest')}
             </button>
             {rejectFailed && <span role="alert">{t('lender.rejectFailed')}</span>}
+
+            {!activeAssessment.starterTrancheLadder.isActive && (
+              <p className="basis-full text-[11px] leading-relaxed text-[#5A6B61]">
+                {t('lender.starterNotEligible')}
+              </p>
+            )}
 
             {/* Reset Application */}
 
