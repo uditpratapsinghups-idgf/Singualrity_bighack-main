@@ -90,7 +90,36 @@ function stringValue(value: unknown): string {
 
 async function startServer() {
   const app = express();
-  app.disable('x-powered-by');
+  app.disable('x-powered-by');\n
+  if (process.env.NODE_ENV === 'production') {
+    const password = process.env.DEMO_PASSWORD;
+
+    if (!password) {
+      throw new Error('DEMO_PASSWORD is required');
+    }
+
+    app.use((req, res, next) => {
+      if (req.path === '/api/health' &&
+          req.method === 'GET') {
+        return next();
+      }
+
+      const expected = 'Basic ' +
+        Buffer.from('demo:' + password).toString('base64');
+
+      if (req.get('authorization') === expected) {
+        return next();
+      }
+
+      res.setHeader(
+        'WWW-Authenticate',
+        'Basic realm="Pravah Demo"'
+      );
+
+      res.status(401).send('Authentication required.');
+    });
+  }
+
   app.use(express.json({ limit: '64kb' }));
 
   // These are HACKATHON DEMO endpoints. They are not secured production credit APIs.
