@@ -305,16 +305,16 @@ export function scoreBorrower(req: ScoreRequest, model = loadModel()): ScoreResp
   const [aprMin, aprMax] = APR_BY_TIER[tier] ?? APR_BY_TIER.E;
   const midApr = (aprMin + aprMax) / 2;
   const maxRatio = koSurplus ? 0 : koNach ? 0.18 : MAX_REPAY_RATIO_BY_TIER[tier] ?? 0.18;
-  const maxSafeMonthlyRepayment = Math.round(positiveSurplus * maxRatio);
+  const maxSafeMonthlyRepayment = Math.floor(positiveSurplus * maxRatio);
   const r = midApr / 100 / 12;
   const annuity = r > 0 ? (1 - Math.pow(1 + r, -finalTenure)) / r : finalTenure;
   const formulaMax = maxSafeMonthlyRepayment * annuity;
   const pilotCap = koNach || tier === 'E' ? KO_PILOT_CAP : Infinity;
   const starterCap = starterActive ? STARTER_TRANCHE_CAP : Infinity;
   const bounded = Math.min(requestedLoan, formulaMax, pilotCap, starterCap);
-  const recommendedLoan = koSurplus || bounded < MIN_LOAN ? 0 : Math.max(MIN_LOAN, Math.round(bounded / 1000) * 1000);
+  const recommendedLoan = koSurplus || bounded < MIN_LOAN ? 0 : Math.max(MIN_LOAN, Math.floor(bounded / 1000) * 1000);
   const estimatedMonthlyRepayment =
-    recommendedLoan > 0 ? Math.round((recommendedLoan * r) / (1 - Math.pow(1 + r, -finalTenure))) : 0;
+    recommendedLoan > 0 ? Math.ceil((recommendedLoan * r) / (1 - Math.pow(1 + r, -finalTenure))) : 0;
 
   let decision: Decision;
   if (recommendedLoan === 0) decision = 'Decline';
