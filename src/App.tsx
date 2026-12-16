@@ -7,6 +7,7 @@ import { BorrowerPortal } from './components/BorrowerPortal';
 import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
 import { IntroScreen } from './components/IntroScreen';
+import { LoanOffers } from './components/LoanOffers';
 import { LenderPortal } from './components/LenderPortal';
 import { LiveWaveCanvas } from './components/LiveWaveCanvas';
 import { ToastContainer } from './components/ToastContainer';
@@ -140,7 +141,7 @@ export default function App() {
 
   // Refresh lender queue immediately when entering Lender Portal and every 5 seconds
   useEffect(() => {
-    if (route !== 'lender') return;
+    if (route !== 'lender' && route !== 'borrower') return;
 
     const controller = new AbortController();
     void fetchApplications(controller.signal);
@@ -593,6 +594,13 @@ export default function App() {
                 <p className="mt-1 text-sm text-[#3B5B47]">{historyCopy.empty}</p>
               )}
             </section>
+          )}
+          {effectiveBorrowerStep === 'dashboard' && borrowerAccount && (
+            <LoanOffers
+              applications={applications.filter(a => a.source === 'borrower-consent' &&
+                normalizeMobile(a.mobileNumber) === normalizeMobile(borrowerAccount.mobileNumber))}
+              onChanged={() => void fetchApplications()}
+            />
           )}
           <BorrowerPortal
             step={effectiveBorrowerStep}

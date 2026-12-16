@@ -184,6 +184,7 @@ async function startServer() {
       aaSourceLabel: account.aaSourceLabel,
       source: 'borrower-consent',
       consentGrantedAt: `Submitted ${new Date().toISOString()}`,
+      offers: changed ? [] : existing?.offers,
       reviewStatus: changed ? 'Pending Review' : (existing?.reviewStatus ?? 'Pending Review'),
       requestedLoan,
       preferredRepaymentSchedule: schedule as RepaymentSchedule,
@@ -235,13 +236,68 @@ async function startServer() {
       res.status(404).json({ error: 'Application not found.' });
       return;
     }
-    const updated = { ...found, reviewStatus: status };
+    if (found.offers?.some(o => o.response === 'accepted')) {
+      res.status(409).json({ error: 'The borrower has already accepted an offer.' });
+      return;
+    }
+    // Each lender has at most one offer; hold/reset removes it.
+    let offers = (found.offers ?? []).filter(o => o.partnerId !== partnerId);
+    if (status === 'Approved Terms' || status === 'Starter Tranche Offered') {
+      const { terms } = scoreBorrower(validateRequest({ signals: found.signals, requestedLoan: found.requestedLoan }));
+      if (terms.recommendedLoan <= 0) {
+        res.status(400).json({ error: 'The model does not support an offer for this request.' });
+        return;
+      }
+      offers = [...offers, {
+        partnerId,
+        type: status,
+        amount: terms.recommendedLoan,
+        tenureMonths: terms.tenureMonths,
+        apr: (terms.aprMin + terms.aprMax) / 2,
+        aprMin: terms.aprMin,
+        aprMax: terms.aprMax,
+        monthlyRepayment: terms.estimatedMonthlyRepayment,
+        offeredAt: new Date().toISOString(),
+        response: 'pending' as const,
+      }];
+    }
+    const updated = { ...found, reviewStatus: status, offers };
     try {
       persistApplications(applications.map((item) => item.id === updated.id ? updated : item));
       res.json({ application: publicApplication(updated) });
     } catch (error) {
       console.error('Could not persist decision:', error);
       res.status(500).json({ error: 'Could not save lender decision.' });
+    }
+  });
+
+  app.put('/api/applications/:id/offer-response', (req, res) => {
+    const partnerId = stringValue(req.body?.partnerId);
+    const answer = req.body?.response;
+    const found = applications.find(item => item.id === req.params.id);
+    const offer = found?.offers?.find(o => o.partnerId === partnerId);
+    if (!found || !offer || (answer !== 'accepted' && answer !== 'rejected')) {
+      res.status(404).json({ error: 'Offer not found.' });
+      return;
+    }
+    if (!hasWithdrawalKey(req.headers.cookie, found)) {
+      res.status(403).json({ error: 'Use the browser that submitted this request.' });
+      return;
+    }
+    if (offer.response !== 'pending') {
+      res.status(409).json({ error: 'This offer was already answered.' });
+      return;
+    }
+    // Accepting one offer closes every other offer on the same request.
+    const offers = found.offers!.map(o =>
+      o.partnerId === partnerId ? { ...o, response: answer as 'accepted' | 'rejected' }
+        : answer === 'accepted' ? { ...o, response: 'rejected' as const } : o);
+    try {
+      persistApplications(applications.map(item => item.id === found.id ? { ...found, offers } : item));
+      res.sendStatus(204);
+    } catch (error) {
+      console.error('Could not persist offer response:', error);
+      res.status(500).json({ error: 'Could not save your response.' });
     }
   });
 

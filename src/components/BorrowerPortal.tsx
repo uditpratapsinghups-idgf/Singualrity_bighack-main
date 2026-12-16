@@ -1505,6 +1505,11 @@ export function BorrowerPortal({
                                 })
                                 : t('borrower.deficitMsg')}
                             </p>
+                            {assessment.recommendedLoanAmount > 0 && (
+                              <p className="mt-3 inline-block rounded-xl border border-[#8B5CF6]/40 bg-[#DFD1B5] px-3 py-2 text-sm font-bold text-[#1F3D2B]">
+                                {{ hi: 'सांकेतिक ब्याज दर', kn: 'ಸೂಚಕ ಬಡ್ಡಿ ದರ' }[i18n.language.slice(0, 2)] ?? 'Indicative interest rate'}: {assessment.indicativeInterestRange}
+                              </p>
+                            )}
                           </div>
 
                           <div className={isMobileFrame ? 'order-1' : 'shrink-0'}>

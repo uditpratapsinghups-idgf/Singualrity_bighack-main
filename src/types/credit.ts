@@ -88,7 +88,21 @@ export interface BorrowerAccountProfile {
   signals: VerifiedMSMESignals;
 }
 
+export interface LoanOffer {
+  partnerId: string;
+  type: 'Approved Terms' | 'Starter Tranche Offered';
+  amount: number;
+  tenureMonths: number;
+  apr: number;
+  aprMin: number;
+  aprMax: number;
+  monthlyRepayment: number;
+  offeredAt: string;
+  response: 'pending' | 'accepted' | 'rejected';
+}
+
 export interface LoanApplication {
+  offers?: LoanOffer[];
   id: string;
   referenceCode: string;
   profileId: ProfileId | 'borrower-personal';

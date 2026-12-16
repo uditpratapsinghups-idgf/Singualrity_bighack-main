@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { EasyLendLogo } from './EasyLendLogo';
 
 interface BrandMarkProps {
@@ -13,6 +14,8 @@ export function BrandMark({
   showTagline = false,
   showLiveBadge = false,
 }: BrandMarkProps) {
+  const { i18n } = useTranslation();
+  const tagline = { hi: 'उधार लेने का बेहतर तरीका', kn: 'ಸಾಲ ಪಡೆಯುವ ಉತ್ತಮ ದಾರಿ' }[i18n.language?.slice(0, 2)] ?? 'A BETTER WAY TO BORROW';
   const boxSize =
     size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-11 w-11' : 'h-10 w-10';
   const textSize =
@@ -60,7 +63,7 @@ export function BrandMark({
             className={`mt-1 font-mono text-[9px] font-medium uppercase tracking-[0.18em] ${tone === 'dark' ? 'text-[#1F3D2B]/70' : 'text-[#E8DCC4]/70'
               }`}
           >
-            A BETTER WAY TO BORROW
+            {tagline}
           </span>
         )}
       </span>

@@ -14,6 +14,24 @@ interface IntroScreenProps {
   onExplore: () => void;
 }
 
+const INTRO_COPY: Record<string, { hi: string; kn: string }> = {
+  'Zero collateral required': { hi: 'कोई गिरवी ज़रूरी नहीं', kn: 'ಯಾವುದೇ ಅಡಮಾನ ಬೇಕಿಲ್ಲ' },
+  'Cash-flow based credit readiness': { hi: 'नकदी प्रवाह पर आधारित ऋण पात्रता', kn: 'ನಗದು ಹರಿವಿನ ಆಧಾರದ ಸಾಲ ಸಿದ್ಧತೆ' },
+  '10-minute read-only RBI Account Aggregator consent': { hi: '10 मिनट की केवल-पढ़ने वाली RBI अकाउंट एग्रीगेटर सहमति', kn: '10 ನಿಮಿಷಗಳ ಓದಲು ಮಾತ್ರದ RBI ಅಕೌಂಟ್ ಅಗ್ರಿಗೇಟರ್ ಸಮ್ಮತಿ' },
+  'Zero raw bank statement retention': { hi: 'बैंक स्टेटमेंट सहेजे नहीं जाते', kn: 'ಬ್ಯಾಂಕ್ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ಉಳಿಸುವುದಿಲ್ಲ' },
+  'Built for UPI & cash-first Indian small businesses': { hi: 'UPI और नकद वाले भारतीय छोटे कारोबारों के लिए', kn: 'UPI ಮತ್ತು ನಗದು ಆಧಾರಿತ ಭಾರತೀಯ ಸಣ್ಣ ವ್ಯಾಪಾರಗಳಿಗಾಗಿ' },
+  'Starter tranches & transparent instalments': { hi: 'शुरुआती ऋण राशि और पारदर्शी किस्तें', kn: 'ಆರಂಭಿಕ ಸಾಲ ಮತ್ತು ಪಾರದರ್ಶಕ ಕಂತುಗಳು' },
+  'Get started': { hi: 'शुरू करें', kn: 'ಪ್ರಾರಂಭಿಸಿ' },
+  'Zero collateral': { hi: 'बिना गिरवी', kn: 'ಅಡಮಾನ ಇಲ್ಲ' },
+  'No CIBIL required': { hi: 'CIBIL ज़रूरी नहीं', kn: 'CIBIL ಬೇಕಿಲ್ಲ' },
+  'Loans up to ₹5 lakh': { hi: '₹5 लाख तक का ऋण', kn: '₹5 ಲಕ್ಷದವರೆಗೆ ಸಾಲ' },
+  'Are you ready for': { hi: 'क्या आप बिना गिरवी', kn: 'ಅಡಮಾನವಿಲ್ಲದ ಸಾಲಕ್ಕೆ' },
+  'an asset free loan?': { hi: 'ऋण के लिए तैयार हैं?', kn: 'ನೀವು ಸಿದ್ಧರೇ?' },
+  'Apply now': { hi: 'अभी आवेदन करें', kn: 'ಈಗ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ' },
+  'Pre-assessed in seconds · Read-only RBI AA verified': { hi: 'कुछ सेकंड में प्रारंभिक आकलन · केवल-पढ़ने वाला RBI AA सत्यापन', kn: 'ಕೆಲವೇ ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಪೂರ್ವ ಮೌಲ್ಯಮಾಪನ · ಓದಲು ಮಾತ್ರದ RBI AA ಪರಿಶೀಲನೆ' },
+  'LIVE ENGINE': { hi: 'लाइव इंजन', kn: 'ಲೈವ್ ಎಂಜಿನ್' },
+};
+
 const LIVE_TICKER_ITEMS = [
   'Zero collateral required',
   'Cash-flow based credit readiness',
@@ -29,7 +47,9 @@ export function IntroScreen({
   onViewModeChange,
   onExplore,
 }: IntroScreenProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.slice(0, 2);
+  const tr = (s: string) => (lang === 'hi' || lang === 'kn' ? INTRO_COPY[s]?.[lang] ?? s : s);
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -97,7 +117,7 @@ export function IntroScreen({
             onClick={onExplore}
             className="rounded-full bg-[#E8DCC4] px-4 py-1.5 text-xs font-bold text-[#1F3D2B] shadow-sm transition-all hover:bg-[#F5EFE3] active:scale-[0.98]"
           >
-            Get started
+            {tr('Get started')}
           </button>
 
           <LanguageSwitcher compact={isMobileFrame} />
@@ -121,7 +141,7 @@ export function IntroScreen({
               key={label}
               className="inline-flex items-center rounded-full border border-[#E8DCC4]/16 bg-[#14291D]/65 px-3.5 py-1 text-[11px] font-medium text-[#E8DCC4]/85 backdrop-blur-sm"
             >
-              {label}
+              {tr(label)}
             </span>
           ))}
         </motion.div>
@@ -146,9 +166,9 @@ export function IntroScreen({
                 : 'text-5xl leading-[1.03] sm:text-7xl lg:text-[84px]'
               }`}
           >
-            Are you ready for
+            {tr('Are you ready for')}
             <br />
-            an asset free loan?
+            {tr('an asset free loan?')}
           </h1>
         </motion.div>
 
@@ -164,13 +184,13 @@ export function IntroScreen({
             onClick={onExplore}
             className="el-glow-btn inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-semibold active:scale-[0.98]"
           >
-            <span>Apply now</span>
+            <span>{tr('Apply now')}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8DCC4]/14 bg-[#14291D]/70 px-3.5 py-1 text-[11px] text-[#E8DCC4]/80 backdrop-blur-sm">
             <Sparkles className="h-3 w-3 text-[#8B5CF6]" aria-hidden="true" />
-            <span>Pre-assessed in seconds · Read-only RBI AA verified</span>
+            <span>{tr('Pre-assessed in seconds · Read-only RBI AA verified')}</span>
             <Sparkles className="h-3 w-3 text-[#8B5CF6]" aria-hidden="true" />
           </span>
         </motion.div>
@@ -188,7 +208,7 @@ export function IntroScreen({
                 <span className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-[#C4B5FD]">
                   <span className="h-2 w-2 rounded-full bg-[#8B5CF6] el-live-dot" />
                   <span>
-                    <EasyLendLogo weight="semibold" className="uppercase" /> LIVE ENGINE
+                    <EasyLendLogo weight="semibold" className="uppercase" /> {tr('LIVE ENGINE')}
                   </span>
                 </span>
                 {LIVE_TICKER_ITEMS.map((item) => (
@@ -197,7 +217,7 @@ export function IntroScreen({
                     className="inline-flex items-center gap-3 whitespace-nowrap"
                   >
                     <span className="h-1 w-1 rounded-full bg-[#E8DCC4]/40" aria-hidden="true" />
-                    <span>{item}</span>
+                    <span>{tr(item)}</span>
                   </span>
                 ))}
               </div>
