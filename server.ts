@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import { validateOffer } from './src/utils/offerTerms';
 import express from 'express';
 import fs, {
   existsSync,
@@ -169,11 +168,6 @@ async function startServer() {
     const changed = !existing || existing.requestedLoan !== requestedLoan ||
       existing.preferredRepaymentSchedule !== schedule || existing.businessName !== account.businessName;
 
-    if (changed && existing?.offers?.some(o => o.response === 'accepted')) {
-      res.status(409).json({ error: 'An accepted loan offer cannot be changed.' });
-      return;
-    }
-
     const saved: StoredApplication = {
       rejectedBy: existing?.rejectedBy,
       withdrawalHash: withdrawalKey ? createHash('sha256').update(withdrawalKey).digest('hex') : existing?.withdrawalHash,
@@ -231,7 +225,7 @@ async function startServer() {
   });
 
   app.patch('/api/applications/:id/decision', (req, res) => {
-    const partnerId = stringValue(req.body?.partnerId).toUpperCase();
+    const partnerId = stringValue(req.body?.partnerId);
     const status = req.body?.status as UnderwriterStatus;
     if (partnerId.length < 4 || !ALLOWED_STATUSES.includes(status)) {
       res.status(400).json({ error: 'Partner ID or decision status is invalid.' });
@@ -249,35 +243,25 @@ async function startServer() {
     // Each lender has at most one offer; hold/reset removes it.
     let offers = (found.offers ?? []).filter(o => o.partnerId !== partnerId);
     if (status === 'Approved Terms' || status === 'Starter Tranche Offered') {
-      try {
-        const policy = scoreBorrower(validateRequest({
-          signals: found.signals, requestedLoan: found.requestedLoan
-        }));
-        const exact = validateOffer(req.body?.terms, policy, status);
-        offers = [...offers, {
-          partnerId,
-          type: status,
-          ...exact,
-          aprMin: policy.terms.aprMin,
-          aprMax: policy.terms.aprMax,
-          offeredAt: new Date().toISOString(),
-          offerId: randomUUID(),
-          response: 'pending' as const,
-        }];
-      } catch (error) {
-        res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid offer.' });
+      const { terms } = scoreBorrower(validateRequest({ signals: found.signals, requestedLoan: found.requestedLoan }));
+      if (terms.recommendedLoan <= 0) {
+        res.status(400).json({ error: 'The model does not support an offer for this request.' });
         return;
       }
+      offers = [...offers, {
+        partnerId,
+        type: status,
+        amount: terms.recommendedLoan,
+        tenureMonths: terms.tenureMonths,
+        apr: (terms.aprMin + terms.aprMax) / 2,
+        aprMin: terms.aprMin,
+        aprMax: terms.aprMax,
+        monthlyRepayment: terms.estimatedMonthlyRepayment,
+        offeredAt: new Date().toISOString(),
+        response: 'pending' as const,
+      }];
     }
-    const updated: StoredApplication = {
-      ...found,
-      reviewStatus: offers.find(
-        o => o.response === 'pending' || o.response === 'accepted'
-      )?.type ?? status,
-      decisionPartnerId: partnerId,
-      decisionAt: new Date().toISOString(),
-      offers,
-    };
+    const updated = { ...found, reviewStatus: status, offers };
     try {
       persistApplications(applications.map((item) => item.id === updated.id ? updated : item));
       res.json({ application: publicApplication(updated) });
@@ -300,10 +284,6 @@ async function startServer() {
       res.status(403).json({ error: 'Use the browser that submitted this request.' });
       return;
     }
-    if (req.body?.offerVersion !== (offer.offerId ?? offer.offeredAt)) {
-      res.status(409).json({ error: 'Offer terms changed. Review the updated offer.' });
-      return;
-    }
     if (offer.response !== 'pending') {
       res.status(409).json({ error: 'This offer was already answered.' });
       return;
@@ -313,17 +293,7 @@ async function startServer() {
       o.partnerId === partnerId ? { ...o, response: answer as 'accepted' | 'rejected' }
         : answer === 'accepted' ? { ...o, response: 'rejected' as const } : o);
     try {
-      const activeOffer = offers.find(
-        o => o.response === 'accepted' || o.response === 'pending'
-      );
-      const updated: StoredApplication = {
-        ...found,
-        offers,
-        reviewStatus: activeOffer?.type ?? 'Pending Review',
-      };
-      persistApplications(applications.map(
-        item => item.id === found.id ? updated : item
-      ));
+      persistApplications(applications.map(item => item.id === found.id ? { ...found, offers } : item));
       res.sendStatus(204);
     } catch (error) {
       console.error('Could not persist offer response:', error);

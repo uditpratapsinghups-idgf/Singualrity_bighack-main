@@ -8,7 +8,6 @@ import { Header } from './components/Header';
 import { HomeScreen } from './components/HomeScreen';
 import { IntroScreen } from './components/IntroScreen';
 import { LoanOffers } from './components/LoanOffers';
-import type { OfferTerms } from './utils/offerTerms';
 import { LenderPortal } from './components/LenderPortal';
 import { LiveWaveCanvas } from './components/LiveWaveCanvas';
 import { ToastContainer } from './components/ToastContainer';
@@ -86,18 +85,7 @@ export default function App() {
     if (!lenderPartnerId) return applications;
     if (rejections?.partnerId !== lenderPartnerId) return [];
     const hidden = new Set(rejections.ids);
-    return applications
-      .filter((item) => !hidden.has(item.id))
-      .map((item) => ({
-        ...item,
-        reviewStatus:
-          item.offers?.find(
-            (offer) => offer.partnerId === lenderPartnerId
-          )?.type ??
-          (item.decisionPartnerId === lenderPartnerId
-            ? item.reviewStatus
-            : 'Pending Review' as const),
-      }));
+    return applications.filter((item) => !hidden.has(item.id));
   }, [applications, lenderPartnerId, rejections]);
 
   // Toast notifications
@@ -499,26 +487,54 @@ export default function App() {
     );
   };
 
-  const handleReviewStatusChange = async (
-    appId: string, status: UnderwriterStatus, terms?: OfferTerms
-  ): Promise<boolean> => {
-    queueRevision.current++;
+  const handleReviewStatusChange = async (appId: string, status: UnderwriterStatus) => {
+    const target = applications.find((a) => a.id === appId);
+
+    setApplications((prev) =>
+      prev.map((app) => (app.id === appId ? { ...app, reviewStatus: status } : app))
+    );
+    // Confirm success only after the backend saves the decision.
     try {
       const response = await fetch(`/api/applications/${encodeURIComponent(appId)}/decision`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ partnerId: lenderPartnerId, status, terms }),
+        body: JSON.stringify({
+          partnerId: lenderPartnerId,
+          status,
+        }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not save decision.');
-      queueRevision.current++;
-      setApplications(prev => prev.map(app => app.id === appId ? data.application : app));
-      pushToast('Decision Saved', status);
-      return true;
-    } catch (error) {
+
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`);
+      }
+
+      const data = (await response.json()) as { application: LoanApplication };
+      setApplications((prev) =>
+        prev.map((app) => (app.id === appId ? data.application : app))
+      );
+
+      pushToast(
+        'Decision Saved',
+        `${target ? target.businessName : 'Applicant'} updated to "${status}".`,
+        status === 'Watchlist Hold' ? 'warning' : 'success'
+      );
+    } catch (err) {
+      console.error('Failed to save lender decision:', err);
+      if (target) {
+        setApplications((previous) =>
+          previous.map((app) =>
+            app.id === appId && app.reviewStatus === status
+              ? { ...app, reviewStatus: target.reviewStatus }
+              : app
+          )
+        );
+      }
       void fetchApplications();
-      pushToast('Decision Not Saved', error instanceof Error ? error.message : 'Please try again.', 'warning');
-      return false;
+      pushToast(
+        'Decision Not Saved',
+        'Could not update the decision on the server. Please try again.',
+        'warning'
+      );
     }
   };
 
@@ -583,10 +599,7 @@ export default function App() {
             <LoanOffers
               applications={applications.filter(a => a.source === 'borrower-consent' &&
                 normalizeMobile(a.mobileNumber) === normalizeMobile(borrowerAccount.mobileNumber))}
-              onChanged={async () => {
-                queueRevision.current++;
-                await fetchApplications();
-              }}
+              onChanged={() => void fetchApplications()}
             />
           )}
           <BorrowerPortal

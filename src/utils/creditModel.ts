@@ -99,7 +99,7 @@ export function evaluateMSMECredit(
   // ---------------------------------------------------------------------------
   // 1. Verified Cash Flow & Surplus
   // ---------------------------------------------------------------------------
-  const monthlyNetSurplus = avgMonthlyInflow - avgMonthlyOutflow - (effectiveSignals.existingEmiMonthly ?? 0);
+  const monthlyNetSurplus = avgMonthlyInflow - avgMonthlyOutflow;
   const positiveSurplus = Math.max(0, monthlyNetSurplus);
   const expenseCoverageRatio =
     avgMonthlyOutflow > 0
@@ -389,7 +389,7 @@ export function evaluateMSMECredit(
           : 0.25;
 
   const maxRepaymentRatioPercent = Math.round(maxRepaymentRatio * 100);
-  const maxSafeMonthlyRepayment = Math.floor(positiveSurplus * maxRepaymentRatio);
+  const maxSafeMonthlyRepayment = Math.round(positiveSurplus * maxRepaymentRatio);
 
   const starterTrancheActive = isCashHeavyProfile && !koSurplusTriggered;
 
@@ -450,14 +450,14 @@ export function evaluateMSMECredit(
   const recommendedLoanAmount =
     koSurplusTriggered || boundedLoan < 5000
       ? 0
-      : Math.max(5000, Math.floor(boundedLoan / 1000) * 1000);
+      : Math.max(5000, roundToNearest(boundedLoan, 1000));
 
   const loanCoverageRatio =
     requestedLoan > 0 ? clamp(recommendedLoanAmount / requestedLoan, 0, 1) : 0;
 
   const estimatedMonthlyRepayment =
     recommendedLoanAmount > 0
-      ? Math.ceil(
+      ? Math.round(
           (recommendedLoanAmount * monthlyRate) /
             (1 - Math.pow(1 + monthlyRate, -tenureMonths))
         )
@@ -474,7 +474,7 @@ export function evaluateMSMECredit(
 
   // Starter Tranche Ladder metadata
   const starterTrancheLadder: StarterTrancheLadder = {
-    isActive: starterTrancheActive && recommendedLoanAmount >= 5000,
+    isActive: starterTrancheActive,
     programModel: 'PM SVANidhi-Modeled Trust Ladder',
     reason: starterTrancheActive
       ? 'Thin UPI digital trail detected (<25 unique monthly UPI payers). Initial exposure is safely capped at Tranche 1 (up to ₹15,000, 12-month term) while building formal repayment history.'
@@ -484,7 +484,7 @@ export function evaluateMSMECredit(
         trancheNumber: 1,
         label: 'Tranche 1 · Starter',
         amount: 15000,
-        tenureLabel: tenureMonths === 6 ? '6 months' : '6–12 months',
+        tenureLabel: '12 months',
         unlockCriteria: 'Current approved starter cap via NACH & bank cash-deposit regularity',
         status: 'Current Cap',
       },
@@ -641,9 +641,9 @@ export function evaluateMSMECredit(
 
   if (starterTrancheActive) {
     borrowerImprovementSteps.push({
-      title: 'Complete 6 on-time instalments before a fresh Tranche 2 review (up to ₹25,000)',
+      title: 'Complete 6 on-time weekly instalments to unlock Tranche 2 (₹25,000)',
       detail:
-        'Your Cash-Heavy profile starts on the ₹15,000 Starter Tranche. Clean repayments build credit history. Later limits require fresh affordability checks and lender approval.',
+        'Your Cash-Heavy profile starts on the ₹15,000 Starter Tranche. Clean periodic repayments build formal credit history and unlock ₹25,000 → ₹50,000 automatically.',
       targetMetric: '₹15k → ₹25k → ₹50k',
     });
   }

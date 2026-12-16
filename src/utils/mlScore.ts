@@ -78,15 +78,6 @@ export function overlayMLScore(base: CreditAssessment, ml: MLScoreResult): Credi
       const m = ml.knockOuts.find((k) => k.code === r.code);
       return m ? { ...r, triggered: m.triggered, observed: m.observed } : r;
     }),
-    starterTrancheLadder: {
-      ...base.starterTrancheLadder,
-      isActive: ml.isCashHeavyProfile && t.recommendedLoan >= 5000,
-      tranches: base.starterTrancheLadder.tranches.map(tranche =>
-        tranche.trancheNumber === 1
-          ? { ...tranche, tenureLabel: t.tenureMonths === 6 ? '6 months' : '6–12 months' }
-          : tranche
-      ),
-    },
     recommendedLoanAmount: t.recommendedLoan,
     loanCoverageRatio: t.requestedLoan > 0 ? t.recommendedLoan / t.requestedLoan : 0,
     maxRepaymentRatioPercent: t.maxRepaymentRatioPercent,

@@ -37,7 +37,7 @@ interface LenderPortalProps {
   onOpenApplication: (id: string) => void;
   onBackToQueue: () => void;
   onReject: (appId: string) => Promise<void>;
-  onReviewStatusChange: (appId: string, status: UnderwriterStatus, terms?: import('../utils/offerTerms').OfferTerms) => Promise<boolean>;
+  onReviewStatusChange: (appId: string, status: UnderwriterStatus) => void;
 }
 
 const PRESET_PARTNER_IDS = ['PRAVAH-NBFC-04', 'KAVACH-MICRO-12'];
