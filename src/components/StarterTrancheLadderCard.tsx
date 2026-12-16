@@ -29,13 +29,13 @@ const translations = {
     months: 'months',
     conditions: 'Requirements',
     reason:
-      'Fewer than 25 distinct monthly UPI payers were recorded. The initial loan is capped at ₹15,000 for 12 months while repayment history is established.',
+      'Fewer than 25 distinct monthly UPI payers were recorded. The initial loan is capped at ₹15,000 and the model affordability limit, for up to 12 months.',
     firstCondition:
       'The starter limit is based on automatic payment history and regular bank cash deposits.',
     secondCondition:
-      'Complete 6 consecutive payment cycles on time without any failed NACH payments.',
+      'Complete 6 consecutive on-time cycles with zero failed NACH payments; a fresh credit review is required.',
     thirdCondition:
-      'Fully repay the second loan and increase UPI QR collections.',
+      'Fully repay the second loan and increase UPI QR collections; a fresh credit review is required.',
   },
 
   hi: {
@@ -49,13 +49,13 @@ const translations = {
     months: 'महीने',
     conditions: 'आवश्यक शर्तें',
     reason:
-      'हर महीने 25 से कम अलग-अलग UPI भुगतानकर्ता दर्ज हुए हैं। भुगतान का इतिहास बनने तक प्रारंभिक ऋण की सीमा 12 महीनों के लिए ₹15,000 है।',
+      'हर महीने 25 से कम अलग-अलग UPI भुगतानकर्ता दर्ज हुए हैं। भुगतान का इतिहास बनने तक प्रारंभिक ऋण की सीमा अधिकतम 12 महीनों के लिए ₹15,000 है और भुगतान क्षमता पर निर्भर है।',
     firstCondition:
       'प्रारंभिक सीमा स्वचालित भुगतान के इतिहास और नियमित बैंक नकद जमा पर आधारित है।',
     secondCondition:
-      'बिना किसी विफल NACH भुगतान के लगातार 6 भुगतान चक्र समय पर पूरे करें।',
+      'बिना किसी विफल NACH भुगतान के लगातार 6 भुगतान चक्र समय पर पूरे करें और नई ऋण समीक्षा करवाएं।',
     thirdCondition:
-      'दूसरे ऋण का पूरा भुगतान करें और UPI QR से प्राप्त राशि बढ़ाएँ।',
+      'दूसरे ऋण का भुगतान और UPI QR संग्रह बढ़ाने के बाद नई ऋण समीक्षा आवश्यक है।',
   },
 
   kn: {
@@ -69,13 +69,13 @@ const translations = {
     months: 'ತಿಂಗಳು',
     conditions: 'ಅಗತ್ಯ ಷರತ್ತುಗಳು',
     reason:
-      'ತಿಂಗಳಿಗೆ 25 ಕ್ಕಿಂತ ಕಡಿಮೆ ವಿಭಿನ್ನ UPI ಪಾವತಿದಾರರು ದಾಖಲಾಗಿದ್ದಾರೆ. ಮರುಪಾವತಿ ಇತಿಹಾಸ ರೂಪುಗೊಳ್ಳುವವರೆಗೆ ಆರಂಭಿಕ ಸಾಲದ ಮಿತಿ 12 ತಿಂಗಳಿಗೆ ₹15,000 ಆಗಿದೆ.',
+      'ತಿಂಗಳಿಗೆ 25 ಕ್ಕಿಂತ ಕಡಿಮೆ ವಿಭಿನ್ನ UPI ಪಾವತಿದಾರರು ದಾಖಲಾಗಿದ್ದಾರೆ. ಮರುಪಾವತಿ ಇತಿಹಾಸ ರೂಪುಗೊಳ್ಳುವವರೆಗೆ ಆರಂಭಿಕ ಸಾಲದ ಮಿತಿ ಗರಿಷ್ಠ 12 ತಿಂಗಳಿಗೆ ₹15,000 ಮತ್ತು ಮರುಪಾವತಿ ಸಾಮರ್ಥ್ಯಕ್ಕೆ ಒಳಪಟ್ಟಿದೆ.',
     firstCondition:
       'ಆರಂಭಿಕ ಮಿತಿಯು ಸ್ವಯಂಚಾಲಿತ ಪಾವತಿ ಇತಿಹಾಸ ಮತ್ತು ನಿಯಮಿತ ಬ್ಯಾಂಕ್ ನಗದು ಠೇವಣಿಗಳನ್ನು ಆಧರಿಸಿದೆ.',
     secondCondition:
-      'ಯಾವುದೇ NACH ಪಾವತಿ ವಿಫಲವಾಗದೆ ಸತತ 6 ಪಾವತಿ ಚಕ್ರಗಳನ್ನು ಸಮಯಕ್ಕೆ ಸರಿಯಾಗಿ ಪೂರ್ಣಗೊಳಿಸಿ.',
+      'ಯಾವುದೇ NACH ಪಾವತಿ ವಿಫಲವಾಗದೆ ಸತತ 6 ಪಾವತಿ ಚಕ್ರಗಳನ್ನು ಸಮಯಕ್ಕೆ ಸರಿಯಾಗಿ ಪೂರ್ಣಗೊಳಿಸಿ. ಹೊಸ ಸಾಲ ಪರಿಶೀಲನೆ ಅಗತ್ಯ.',
     thirdCondition:
-      'ಎರಡನೇ ಸಾಲವನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮರುಪಾವತಿಸಿ ಮತ್ತು UPI QR ಮೂಲಕ ಬರುವ ಹಣವನ್ನು ಹೆಚ್ಚಿಸಿ.',
+      'ಎರಡನೇ ಸಾಲವನ್ನು ಮರುಪಾವತಿಸಿ, UPI QR ಸಂಗ್ರಹ ಹೆಚ್ಚಿಸಿ ಮತ್ತು ಹೊಸ ಸಾಲ ಪರಿಶೀಲನೆಗೆ ಅರ್ಜಿ ನೀಡಿ.',
   },
 };
 

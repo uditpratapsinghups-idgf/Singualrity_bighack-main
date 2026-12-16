@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { validateOffer } from '../src/utils/offerTerms';
 import assert from 'node:assert/strict';
 import { loadModel, predictFromFeatures, scoreBorrower, validateRequest, ValidationError } from './scoring';
 
@@ -72,4 +73,36 @@ test('missing optional fields are reported as imputed', () => {
 test('validation rejects bad input', () => {
   assert.throws(() => validateRequest({}), ValidationError);
   assert.throws(() => validateRequest({ requestedLoan: 1000, signals: { nachBounces6m: 'x' } }), ValidationError);
+});
+
+test('offer policy: cap, APR, tenure, affordability and loan type', () => {
+  const signals = { uniqueUpiPayersPerMonth: 15, nachBounces6m: 0,
+    inflowOutflowCv: .2, minToAvgBalanceRatio: .4,
+    avgMonthlyInflow: 100000, avgMonthlyOutflow: 60000 };
+  const model = scoreBorrower({ requestedLoan: 100000, signals });
+  const t = model.terms;
+  const valid = { amount: t.recommendedLoan, tenureMonths: t.tenureMonths, apr: (t.aprMin+t.aprMax)/2 };
+  assert.ok(validateOffer(valid, model, 'Starter Tranche Offered').monthlyRepayment <= t.maxSafeMonthlyRepayment);
+  for (const invalid of [{...valid, amount:15001}, {...valid, apr:99},
+      {...valid, tenureMonths:13}, {...valid, amount:NaN}]) {
+    assert.throws(() => validateOffer(invalid, model, 'Starter Tranche Offered'));
+  }
+  assert.throws(() => validateOffer(valid, model, 'Approved Terms'));
+  assert.throws(() => validateOffer(valid, {...model, terms: {...t, maxSafeMonthlyRepayment:1}}, 'Starter Tranche Offered'));
+  const digital = scoreBorrower({ requestedLoan: 100000, signals: {...signals, uniqueUpiPayersPerMonth:100} });
+  assert.throws(() => validateOffer(valid, digital, 'Starter Tranche Offered'));
+  const highBounce = scoreBorrower({ requestedLoan:100000, signals: {...signals, nachBounces6m:3} });
+  assert.ok(highBounce.terms.recommendedLoan <= 15000);
+  assert.equal(highBounce.terms.tenureMonths,6);
+  for (let surplus=0; surplus<12000; surplus+=17) {
+    for (const upi of [15,100]) {
+      for (const bounces of [0,3]) {
+        const m = scoreBorrower({requestedLoan:100000,signals:{...signals,
+          uniqueUpiPayersPerMonth:upi,nachBounces6m:bounces,avgMonthlyOutflow:100000-surplus}});
+        const p=m.terms;
+        if(p.recommendedLoan>0) validateOffer({amount:p.recommendedLoan,tenureMonths:p.tenureMonths,
+          apr:(p.aprMin+p.aprMax)/2},m,m.isCashHeavyProfile?'Starter Tranche Offered':'Approved Terms');
+      }
+    }
+  }
 });

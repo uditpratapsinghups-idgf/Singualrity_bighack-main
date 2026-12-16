@@ -89,6 +89,7 @@ export interface BorrowerAccountProfile {
 }
 
 export interface LoanOffer {
+  offerId?: string;
   partnerId: string;
   type: 'Approved Terms' | 'Starter Tranche Offered';
   amount: number;
