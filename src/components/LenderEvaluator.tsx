@@ -1,3 +1,5 @@
+import { OfferEditor } from './OfferEditor';
+import type { OfferKind, OfferTerms } from '../utils/offerTerms';
 import { CgtmsePanel } from './CgtmsePanel';
 import { displayScore } from '../utils/mlScore';
 import { useEffect, useRef, useState } from 'react';
@@ -65,8 +67,9 @@ interface LenderEvaluatorProps {
   onRejected: () => void;
   onReviewStatusChange: (
     appId: string,
-    status: UnderwriterStatus
-  ) => void;
+    status: UnderwriterStatus,
+    terms?: OfferTerms
+  ) => Promise<boolean>;
 }
 
 interface PlainReason {
@@ -499,6 +502,11 @@ export function LenderEvaluator({
     useState(false);
 
   const stressActive = isStressActive(stressScenario);
+  const [offerKind, setOfferKind] = useState<OfferKind | null>(null);
+  useEffect(() => { setOfferKind(null); }, [application.id, stressActive]);
+  const offerPolicy = baselineAssessment.ml;
+  const canOffer = !!offerPolicy && offerPolicy.terms.recommendedLoan >= 5000
+    && !stressActive && !application.offers?.some(o => o.response === 'accepted');
 
   const riskSummary = getRiskSummary(
     activeAssessment,
@@ -1036,19 +1044,19 @@ export function LenderEvaluator({
 
           <div className="flex flex-wrap gap-2.5">
 
+            {!canOffer && (
+              <p className="basis-full text-xs text-[#5A6B61]">
+                {language === 'hi' ? 'प्रस्ताव के लिए मूल मॉडल की पात्रता आवश्यक है। स्ट्रेस टेस्ट बंद करें।'
+                  : language === 'kn' ? 'ಕೊಡುಗೆಗೆ ಮೂಲ ಮಾದರಿಯ ಅರ್ಹತೆ ಅಗತ್ಯ. ಒತ್ತಡ ಪರೀಕ್ಷೆ ನಿಲ್ಲಿಸಿ.'
+                  : 'Offers require a live eligible model result with the stress simulation turned off and no accepted offer.'}
+              </p>
+            )}
             {/* Approve Terms */}
 
             <button
               type="button"
-              onClick={() =>
-                onReviewStatusChange(
-                  application.id,
-                  'Approved Terms'
-                )
-              }
-              disabled={
-                activeAssessment.monthlyNetSurplus <= 0
-              }
+              onClick={() => setOfferKind('Approved Terms')}
+              disabled={!canOffer || !!offerPolicy?.isCashHeavyProfile}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-45 ${application.reviewStatus === 'Approved Terms'
                 ? 'bg-[#1B4D3E] text-[#FAF8F4]'
                 : 'border border-[#1B4D3E] bg-[#E7F0EC] text-[#1B4D3E] hover:bg-[#1B4D3E] hover:text-[#FAF8F4]'
@@ -1069,18 +1077,8 @@ export function LenderEvaluator({
 
             <button
               type="button"
-              onClick={() =>
-                onReviewStatusChange(
-                  application.id,
-                  'Starter Tranche Offered'
-                )
-              }
-              disabled={!activeAssessment.starterTrancheLadder.isActive}
-              title={
-                activeAssessment.starterTrancheLadder.isActive
-                  ? undefined
-                  : t('lender.starterNotEligible')
-              }
+              onClick={() => setOfferKind('Starter Tranche Offered')}
+              disabled={!canOffer || !offerPolicy?.isCashHeavyProfile}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D3E] disabled:cursor-not-allowed disabled:opacity-45 ${application.reviewStatus ===
                 'Starter Tranche Offered'
                 ? 'bg-[#256350] text-[#FAF8F4]'
@@ -1142,6 +1140,20 @@ export function LenderEvaluator({
           </div>
         </div>
       </section>
+
+      {offerKind && offerPolicy && canOffer && (
+        <OfferEditor
+          key={application.id + offerKind}
+          kind={offerKind}
+          policy={offerPolicy}
+          onCancel={() => setOfferKind(null)}
+          onSubmit={async terms => {
+            const saved = await onReviewStatusChange(application.id, offerKind, terms);
+            if (saved) setOfferKind(null);
+            return saved;
+          }}
+        />
+      )}
 
       {/* Advanced Technical Details */}
 
